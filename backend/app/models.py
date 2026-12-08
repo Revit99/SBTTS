@@ -20,12 +20,19 @@ class Task(Base):
     __tablename__ = "tasks"
     id: Mapped[int] = mapped_column(primary_key=True)
     project: Mapped[str] = mapped_column(String(120))
+    building: Mapped[str | None] = mapped_column(String(120))
     discipline: Mapped[str] = mapped_column(String(120))
     sub_discipline: Mapped[str] = mapped_column(String(120))
     level: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)
     start_date: Mapped[date]
+    start_session: Mapped[str | None] = mapped_column(String(9))
     end_date: Mapped[date]
+    end_session: Mapped[str | None] = mapped_column(String(9))
+    task_type: Mapped[str | None] = mapped_column(String(20))
+    sheet_count: Mapped[int | None]
+    delay_reason: Mapped[str | None] = mapped_column(String(60))
+    delay_remark: Mapped[str | None] = mapped_column(Text)
     actual_completion_date: Mapped[date | None]
     employee_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     __table_args__ = (CheckConstraint("end_date >= start_date", name="valid_schedule"),)

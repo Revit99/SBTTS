@@ -12,12 +12,20 @@ export interface Session {
 
 export interface TaskInput {
   project: string;
+  building: string | null;
   discipline: string;
   sub_discipline: string;
   level: string;
   description: string;
   start_date: string;
+  start_session: string | null;
   end_date: string;
+  end_session: string | null;
+  task_type: string | null;
+  sheet_count: number | null;
+  delay_reason: string | null;
+  delay_remark: string | null;
+  actual_completion_date?: string | null;
   employee_id: number;
 }
 

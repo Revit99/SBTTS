@@ -4,19 +4,28 @@ from .schemas import Summary, TaskView
 def efficiency(task):
     if task.actual_completion_date is None:
         return None
-    days_late = max(0, (task.actual_completion_date - task.end_date).days)
-    return max(0, 100 - 4 * days_late)
+    if task.actual_completion_date <= task.end_date:
+        return 100.0
+    if task.delay_reason and task.delay_reason != "Less productivity by the resource":
+        return None
+    planned = (task.end_date - task.start_date).days + 1
+    actual = (task.actual_completion_date - task.start_date).days + 1
+    return 100 * planned / actual
 
 
-def task_view(task):
+def task_view(task, *, admin=False):
     fields = {name: getattr(task, name) for name in TaskView.model_fields if name != "efficiency"}
-    return TaskView(**fields, efficiency=efficiency(task))
+    if not admin:
+        fields["delay_remark"] = None
+    score = efficiency(task)
+    return TaskView(**fields, efficiency=round(score, 2) if score is not None else None)
 
 
 def summarize(employee, tasks):
     completed = [task for task in tasks if task.actual_completion_date is not None]
     on_time = sum(task.actual_completion_date <= task.end_date for task in completed)
-    average = sum(efficiency(task) for task in completed) / len(completed) if completed else None
+    scores = [score for task in completed if (score := efficiency(task)) is not None]
+    average = sum(scores) / len(scores) if scores else None
     return Summary(
         employee=employee, assigned=len(tasks), completed=len(completed), on_time=on_time,
         late=len(completed) - on_time, pending=len(tasks) - len(completed),

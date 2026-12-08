@@ -30,7 +30,9 @@ export function SummaryCards({ summary }: { summary: SummaryData }) {
   </SimpleGrid>;
 }
 
-export function SummaryTable({ summaries, onSelect }: { summaries: SummaryData[]; onSelect: (id: number) => void }) {
+export function SummaryTable({ summaries, onSelect, busy }: {
+  summaries: SummaryData[]; onSelect: (id: number) => void; busy?: boolean;
+}) {
   if (!summaries.length) return <Text p={5} color="gray.600">Add an employee to see their summary.</Text>;
   return <TableContainer>
     <Table size="sm">
@@ -41,7 +43,7 @@ export function SummaryTable({ summaries, onSelect }: { summaries: SummaryData[]
         <Td isNumeric>{summary.assigned}</Td><Td isNumeric>{summary.completed}</Td><Td isNumeric>{summary.on_time}</Td>
         <Td isNumeric>{summary.late}</Td><Td isNumeric>{summary.pending}</Td><Td isNumeric>{percent(summary.efficiency)}</Td>
         <Td isNumeric><Badge colorScheme="blue">{rating(summary.rating)}</Badge><Box><Stars value={summary.rating} /></Box></Td>
-        <Td><Button size="sm" onClick={() => onSelect(summary.employee.id)}>View</Button></Td>
+        <Td><Button size="sm" isDisabled={busy} onClick={() => onSelect(summary.employee.id)}>View</Button></Td>
       </Tr>)}</Tbody>
     </Table>
   </TableContainer>;

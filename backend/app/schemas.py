@@ -1,11 +1,17 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+Session = Literal["Forenoon", "Afternoon"]
+TaskType = Literal["Modelling", "Sheet creation", "Sheet revision"]
+DelayReason = Literal[
+    "New information from site", "Delayed information from site", "Revised information from site",
+    "Less productivity by the resource", "ACC issue", "Internet issue",
+]
 
 
 class Input(BaseModel):
@@ -50,18 +56,29 @@ class SessionView(BaseModel):
 
 class TaskInput(Input):
     project: Label
+    building: Label | None = None
     discipline: Label
     sub_discipline: Label
     level: Label
-    description: Description
+    description: Description = ""
     start_date: date
+    start_session: Session | None = None
     end_date: date
+    end_session: Session | None = None
+    task_type: TaskType | None = None
+    sheet_count: int | None = Field(default=None, ge=1, le=2147483647)
+    delay_reason: DelayReason | None = None
+    delay_remark: Description | None = None
     employee_id: int
 
     @model_validator(mode="after")
     def ordered_dates(self):
         if self.end_date < self.start_date:
             raise ValueError("End date must be on or after start date")
+        if self.end_date == self.start_date and self.start_session == "Afternoon" and self.end_session == "Forenoon":
+            raise ValueError("End session must be on or after the start session")
+        if (self.task_type in ("Sheet creation", "Sheet revision")) != (self.sheet_count is not None):
+            raise ValueError("Enter a positive sheet count for sheet creation or revision only")
         return self
 
 
@@ -69,11 +86,15 @@ class Completion(Input):
     actual_completion_date: date
 
 
+class TaskUpdate(TaskInput):
+    actual_completion_date: date | None = None
+
+
 class TaskView(TaskInput):
     model_config = ConfigDict(from_attributes=True)
     id: int
     actual_completion_date: date | None
-    efficiency: int | None
+    efficiency: float | None
 
 
 class Summary(BaseModel):

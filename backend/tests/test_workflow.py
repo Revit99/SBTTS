@@ -1,3 +1,8 @@
+from io import BytesIO
+
+from openpyxl import load_workbook
+
+
 def login(client, email):
     response = client.post("/api/auth/login", json={"email": email, "password": "test-password"})
     assert response.status_code == 200, response.text
@@ -40,15 +45,48 @@ def test_tasks_roles_and_rating(client):
     assert client.patch(late_url, headers=admin, json=completion).status_code == 403
     assert client.patch(late_url, headers=employee, json={**completion, "description": "Changed"}).status_code == 422
     assert client.patch(late_url, headers=employee, json={"actual_completion_date": "2026-12-02"}).status_code == 422
-    assert client.patch(late_url, headers=employee, json=completion).json()["efficiency"] == 96
+    assert client.patch(late_url, headers=employee, json=completion).json()["efficiency"] == 75
+    assert client.patch(late_url, headers=employee, json=completion).status_code == 409
     assert client.patch(f"/api/tasks/{tasks[0]}/completion", headers=employee,
                         json={"actual_completion_date": "2026-12-05"}).json()["efficiency"] == 100
     assert client.get("/api/reports/employees", headers=employee).status_code == 403
     summary = client.get("/api/tasks/my-summary", headers=employee).json()
     assert (summary["assigned"], summary["completed"], summary["on_time"], summary["late"], summary["pending"]) == (3, 2, 1, 1, 1)
-    assert (summary["efficiency"], summary["rating"]) == (98.0, 4.9)
+    assert (summary["efficiency"], summary["rating"]) == (87.5, 4.38)
     summaries = client.get("/api/reports/employees", headers=admin).json()
     assert summaries[0] == summary
     assert summaries[1]["rating"] is None
     report = client.get(f"/api/reports/employees/{employee_id}", headers=admin).json()
     assert len(report["tasks"]) == 3
+
+    task_with_details = {
+        **task_fields, "description": "", "building": "Building A", "start_session": "Forenoon",
+        "end_session": "Afternoon", "task_type": "Sheet creation", "sheet_count": 4,
+    }
+    assert client.post("/api/tasks", headers=admin, json={**task_with_details, "sheet_count": None}).status_code == 422
+    corrected = client.put(f"/api/tasks/{tasks[1]}", headers=admin, json={
+        **task_with_details, "actual_completion_date": "2026-12-07", "delay_reason": "ACC issue",
+        "delay_remark": "See support email",
+    })
+    assert corrected.status_code == 200, corrected.text
+    assert corrected.json()["actual_completion_date"] == "2026-12-07"
+    assert corrected.json()["efficiency"] is None
+    assert corrected.json()["sheet_count"] == 4
+    employee_tasks = client.get("/api/tasks", headers=employee).json()
+    assert employee_tasks[1]["delay_remark"] is None
+    filtered = "/api/reports/employees?from_date=2026-12-05&to_date=2026-12-05&sort=efficiency"
+    rows = client.get(filtered, headers=admin).json()
+    assert rows[0]["late"] == 1
+    assert rows[0]["efficiency"] == 100
+    assert rows[0]["rating"] == 5
+    outside_period = client.get(f"/api/reports/employees/{employee_id}?from_date=2026-12-06", headers=admin).json()
+    assert outside_period["tasks"] == []
+    assert client.get("/api/reports/employees?from_date=2026-12-07&to_date=2026-12-05", headers=admin).status_code == 422
+    export = client.get(filtered.replace("/employees?", "/employees.xlsx?"), headers=admin)
+    assert export.status_code == 200
+    assert export.headers["content-disposition"] == 'attachment; filename="employee-summaries.xlsx"'
+    sheet = load_workbook(BytesIO(export.content)).active
+    assert sheet["A2"].value == "Employee"
+    assert sheet["H2"].value == 1
+    assert sheet["I2"].value == 5
+    assert client.get("/api/reports/employees.xlsx", headers=employee).status_code == 403

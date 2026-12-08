@@ -1,6 +1,6 @@
 # SPTTS Task Tracking
 
-Admins create employee accounts, assign and edit tasks, and view summaries for all employees or the task breakdown for one person. Employees see their own assignments and can record or correct the actual completion date. A task records the project, discipline, sub-discipline, level, description, planned start and end dates, and one assigned employee. Each employee can have multiple tasks.
+Admins create employee accounts, assign and edit tasks, and view summaries for all employees or the task breakdown for one person. Employees can record the actual completion date once. An admin can correct it afterward. Tasks can include a building, start and end sessions, a task type, and a sheet count for sheet work. The description is optional.
 
 ## Run locally
 
@@ -13,9 +13,11 @@ The API applies Alembic migrations and creates the initial admin during startup.
 
 ## Efficiency and rating
 
-The POC uses a provisional date-based rule. A task completed on or before its planned end date earns 100%. Subtract four percentage points per calendar day late, to a minimum of 0%. The overall efficiency is the arithmetic mean of completed tasks. Divide it by 20 for the rating out of five. Pending tasks count in the totals and carry no score. With no completed tasks, both metrics display a dash.
+On-time and early tasks score 100%. For an unclassified delay or a delay marked Less productivity by the resource, divide planned calendar days by actual calendar days and multiply by 100. Both durations include the start date. The actual completion is recorded as a date, and the planned sessions are scheduling information.
 
-For example, an employee with one on-time task, one task one day late, and one pending task has 98% efficiency and a 4.90 out of 5 rating.
+An admin can record the delay reason and private remarks. Tasks with another delay reason count as late and are excluded from the efficiency average. Pending tasks also carry no score. The overall efficiency averages the scored tasks, and the star rating divides that percentage by 20. For example, three planned days over four actual days gives 75%. Averaging that task with a 100% task gives 87.50%, or 4.38 out of 5.
+
+Use the inclusive From date and To date filters in Employee summaries to report by planned end date. Apply a sort order and export the filtered employee summary as an Excel workbook.
 
 ## Checks
 

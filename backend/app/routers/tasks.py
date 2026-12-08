@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..metrics import summarize, task_view
 from ..models import Task, User
-from ..schemas import Completion, Summary, TaskInput, TaskView
+from ..schemas import Completion, Summary, TaskInput, TaskUpdate, TaskView
 from ..security import admin_only, current_user
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -16,7 +16,7 @@ def list_tasks(user: User = Depends(current_user), db: Session = Depends(get_db)
     query = select(Task).order_by(Task.end_date, Task.id)
     if user.role == "employee":
         query = query.where(Task.employee_id == user.id)
-    return [task_view(task) for task in db.scalars(query)]
+    return [task_view(task, admin=user.role == "admin") for task in db.scalars(query)]
 
 
 @router.get("/my-summary", response_model=Summary)
@@ -37,11 +37,11 @@ def create_task(data: TaskInput, db: Session = Depends(get_db)):
     db.add(task)
     db.commit()
     db.refresh(task)
-    return task_view(task)
+    return task_view(task, admin=True)
 
 
 @router.put("/{task_id}", response_model=TaskView, dependencies=[Depends(admin_only)])
-def edit_task(task_id: int, data: TaskInput, db: Session = Depends(get_db)):
+def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     task = db.get(Task, task_id, with_for_update=True)
     if task is None:
         raise HTTPException(404, "Task not found")
@@ -49,13 +49,20 @@ def edit_task(task_id: int, data: TaskInput, db: Session = Depends(get_db)):
     if task.actual_completion_date is not None:
         if task.employee_id != data.employee_id:
             raise HTTPException(409, "Completed tasks cannot be reassigned")
-        if data.start_date > task.actual_completion_date:
-            raise HTTPException(422, "Start date cannot be after the recorded completion date")
-    for field, value in data.model_dump().items():
+    elif data.actual_completion_date is not None:
+        raise HTTPException(422, "The employee must record the initial completion")
+    completion = data.actual_completion_date or task.actual_completion_date
+    if completion is not None and data.start_date > completion:
+        raise HTTPException(422, "Start date cannot be after the recorded completion date")
+    changes = data.model_dump(exclude={"actual_completion_date"}, exclude_unset=True)
+    if "task_type" in changes:
+        changes["sheet_count"] = data.sheet_count
+    for field, value in changes.items():
         setattr(task, field, value)
+    task.actual_completion_date = completion
     db.commit()
     db.refresh(task)
-    return task_view(task)
+    return task_view(task, admin=True)
 
 
 @router.patch("/{task_id}/completion", response_model=TaskView)
@@ -65,6 +72,8 @@ def save_completion(task_id: int, data: Completion, user: User = Depends(current
     task = db.scalar(select(Task).where(Task.id == task_id, Task.employee_id == user.id).with_for_update())
     if task is None:
         raise HTTPException(404, "Task not found")
+    if task.actual_completion_date is not None:
+        raise HTTPException(409, "Task already completed. Ask an admin to correct the completion date.")
     if data.actual_completion_date < task.start_date:
         raise HTTPException(422, "Completion date cannot be before the start date")
     task.actual_completion_date = data.actual_completion_date
