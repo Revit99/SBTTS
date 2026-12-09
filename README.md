@@ -1,6 +1,6 @@
 # SPTTS Task Tracking
 
-Admins create employee accounts, assign and edit tasks, and view summaries for all employees or the task breakdown for one person. Employees can record the actual completion date once. An admin can correct it afterward. Tasks can include a building, start and end sessions, a task type, and a sheet count for sheet work. The description is optional.
+Admins create employee accounts, assign and edit tasks, and view summaries for all employees or the task breakdown for one person. Employees can record the actual completion date and session once. An admin can correct them afterward. Tasks can include a building, start and end sessions, a task type, and a sheet count for sheet work. The description is optional.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ The API applies Alembic migrations and creates the initial admin during startup.
 
 ## Efficiency and rating
 
-On-time and early tasks score 100%. For an unclassified delay or a delay marked Less productivity by the resource, divide planned calendar days by actual calendar days and multiply by 100. Both durations include the start date. The actual completion is recorded as a date, and the planned sessions are scheduling information.
+On-time and early tasks score 100%. For an unclassified delay or a delay marked Less productivity by the resource, divide planned calendar days by actual calendar days and multiply by 100. Both durations include the start date. Planned and actual sessions are recorded alongside the dates. Efficiency uses calendar days.
 
 An admin can record the delay reason and private remarks. Tasks with another delay reason count as late and are excluded from the efficiency average. Pending tasks also carry no score. The overall efficiency averages the scored tasks, and the star rating divides that percentage by 20. For example, three planned days over four actual days gives 75%. Averaging that task with a 100% task gives 87.50%, or 4.38 out of 5.
 

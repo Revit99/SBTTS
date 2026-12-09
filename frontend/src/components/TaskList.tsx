@@ -1,5 +1,5 @@
-import { Badge, Button, HStack, Input, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
-import type { Task, User } from "../types";
+import { Badge, Button, HStack, Input, Select, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
+import type { Task, User, WorkSession } from "../types";
 
 export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, showDelay = false }: {
   tasks: Task[];
@@ -8,7 +8,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
   showDelay?: boolean;
   onEdit?: (task: Task) => void;
   onEditDelay?: (task: Task) => void;
-  onComplete?: (task: Task, date: string) => Promise<void>;
+  onComplete?: (task: Task, date: string, session: WorkSession) => Promise<void>;
 }) {
   if (!tasks.length) return <Text p={5} color="gray.600">No tasks to show.</Text>;
 
@@ -38,13 +38,23 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         <Td>{task.end_date}{task.end_session && <Text color="gray.600">{task.end_session}</Text>}</Td>
         <Td>{onComplete && !task.actual_completion_date ? <chakra.form onSubmit={event => {
           event.preventDefault();
-          const date = String(new FormData(event.currentTarget).get("date"));
-          void onComplete(task, date);
+          const data = new FormData(event.currentTarget);
+          const session = data.get("session");
+          if (session === "Forenoon" || session === "Afternoon") {
+            void onComplete(task, String(data.get("date")), session);
+          }
         }}><HStack>
           <Input size="sm" w="145px" name="date" aria-label={"Actual completion date for task " + task.id} type="date"
             min={task.start_date} required />
+          <Select size="sm" w="155px" name="session" aria-label={"Actual completion session for task " + task.id}
+            placeholder="Select session" required>
+            <option>Forenoon</option><option>Afternoon</option>
+          </Select>
           <Button size="sm" type="submit" isDisabled={busy}>Save</Button>
-        </HStack></chakra.form> : task.actual_completion_date ?? <Badge>Pending</Badge>}</Td>
+        </HStack></chakra.form> : task.actual_completion_date ? <>
+          {task.actual_completion_date}
+          {task.actual_completion_session && <Text color="gray.600">{task.actual_completion_session}</Text>}
+        </> : <Badge>Pending</Badge>}</Td>
         <Td isNumeric>{task.efficiency === null ? (task.actual_completion_date ? "Excluded" : "—") : task.efficiency + "%"}</Td>
         {onEdit && <Td><Button size="sm" onClick={() => onEdit(task)}>Edit</Button></Td>}
       </Tr>)}</Tbody>

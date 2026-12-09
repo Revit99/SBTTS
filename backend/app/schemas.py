@@ -84,6 +84,7 @@ class TaskInput(Input):
 
 class Completion(Input):
     actual_completion_date: date
+    actual_completion_session: Session
 
 
 class TaskDelay(Input):
@@ -93,12 +94,14 @@ class TaskDelay(Input):
 
 class TaskUpdate(TaskInput):
     actual_completion_date: date | None = None
+    actual_completion_session: Session | None = None
 
 
 class TaskView(TaskInput):
     model_config = ConfigDict(from_attributes=True)
     id: int
     actual_completion_date: date | None
+    actual_completion_session: Session | None
     efficiency: float | None
 
 

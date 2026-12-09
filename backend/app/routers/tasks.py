@@ -49,17 +49,19 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     if task.actual_completion_date is not None:
         if task.employee_id != data.employee_id:
             raise HTTPException(409, "Completed tasks cannot be reassigned")
-    elif data.actual_completion_date is not None:
+    elif data.actual_completion_date is not None or data.actual_completion_session is not None:
         raise HTTPException(422, "The employee must record the initial completion")
     completion = data.actual_completion_date or task.actual_completion_date
     if completion is not None and data.start_date > completion:
         raise HTTPException(422, "Start date cannot be after the recorded completion date")
-    changes = data.model_dump(exclude={"actual_completion_date"}, exclude_unset=True)
+    changes = data.model_dump(exclude={"actual_completion_date", "actual_completion_session"}, exclude_unset=True)
     if "task_type" in changes:
         changes["sheet_count"] = data.sheet_count
     for field, value in changes.items():
         setattr(task, field, value)
     task.actual_completion_date = completion
+    if data.actual_completion_session is not None:
+        task.actual_completion_session = data.actual_completion_session
     db.commit()
     db.refresh(task)
     return task_view(task, admin=True)
@@ -89,6 +91,7 @@ def save_completion(task_id: int, data: Completion, user: User = Depends(current
     if data.actual_completion_date < task.start_date:
         raise HTTPException(422, "Completion date cannot be before the start date")
     task.actual_completion_date = data.actual_completion_date
+    task.actual_completion_session = data.actual_completion_session
     db.commit()
     db.refresh(task)
     return task_view(task)

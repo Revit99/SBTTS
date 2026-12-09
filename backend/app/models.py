@@ -34,5 +34,6 @@ class Task(Base):
     delay_reason: Mapped[str | None] = mapped_column(String(60))
     delay_remark: Mapped[str | None] = mapped_column(Text)
     actual_completion_date: Mapped[date | None]
+    actual_completion_session: Mapped[str | None] = mapped_column(String(9))
     employee_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     __table_args__ = (CheckConstraint("end_date >= start_date", name="valid_schedule"),)

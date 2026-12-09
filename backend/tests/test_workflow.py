@@ -39,16 +39,20 @@ def test_tasks_roles_and_rating(client):
         tasks.append(response.json()["id"])
     assert client.put(f"/api/tasks/{tasks[0]}", headers=admin, json={**task_fields, "level": "02"}).json()["level"] == "02"
     assert client.get("/api/tasks", headers=other).json() == []
-    completion = {"actual_completion_date": "2026-12-06"}
+    completion = {"actual_completion_date": "2026-12-06", "actual_completion_session": "Forenoon"}
     late_url = f"/api/tasks/{tasks[1]}/completion"
     assert client.patch(late_url, headers=other, json=completion).status_code == 404
     assert client.patch(late_url, headers=admin, json=completion).status_code == 403
     assert client.patch(late_url, headers=employee, json={**completion, "description": "Changed"}).status_code == 422
-    assert client.patch(late_url, headers=employee, json={"actual_completion_date": "2026-12-02"}).status_code == 422
-    assert client.patch(late_url, headers=employee, json=completion).json()["efficiency"] == 75
+    assert client.patch(late_url, headers=employee, json={"actual_completion_date": "2026-12-06"}).status_code == 422
+    assert client.patch(late_url, headers=employee, json={**completion, "actual_completion_date": "2026-12-02"}).status_code == 422
+    completed_task = client.patch(late_url, headers=employee, json=completion)
+    assert completed_task.status_code == 200
+    assert completed_task.json()["efficiency"] == 75
+    assert completed_task.json()["actual_completion_session"] == "Forenoon"
     assert client.patch(late_url, headers=employee, json=completion).status_code == 409
     assert client.patch(f"/api/tasks/{tasks[0]}/completion", headers=employee,
-                        json={"actual_completion_date": "2026-12-05"}).json()["efficiency"] == 100
+                        json={**completion, "actual_completion_date": "2026-12-05"}).json()["efficiency"] == 100
     assert client.get("/api/reports/employees", headers=employee).status_code == 403
     summary = client.get("/api/tasks/my-summary", headers=employee).json()
     assert (summary["assigned"], summary["completed"], summary["on_time"], summary["late"], summary["pending"]) == (3, 2, 1, 1, 1)
@@ -65,10 +69,11 @@ def test_tasks_roles_and_rating(client):
     }
     assert client.post("/api/tasks", headers=admin, json={**task_with_details, "sheet_count": None}).status_code == 422
     corrected = client.put(f"/api/tasks/{tasks[1]}", headers=admin, json={
-        **task_with_details, "actual_completion_date": "2026-12-07",
+        **task_with_details, "actual_completion_date": "2026-12-07", "actual_completion_session": "Afternoon",
     })
     assert corrected.status_code == 200, corrected.text
     assert corrected.json()["actual_completion_date"] == "2026-12-07"
+    assert corrected.json()["actual_completion_session"] == "Afternoon"
     assert corrected.json()["efficiency"] == 60
     assert corrected.json()["sheet_count"] == 4
     delay_url = f"/api/tasks/{tasks[1]}/delay"
@@ -82,6 +87,7 @@ def test_tasks_roles_and_rating(client):
     assert recorded.status_code == 200
     assert recorded.json()["efficiency"] is None
     assert recorded.json()["actual_completion_date"] == "2026-12-07"
+    assert recorded.json()["actual_completion_session"] == "Afternoon"
     admin_tasks = client.get("/api/tasks", headers=admin).json()
     assert admin_tasks[1]["delay_reason"] == "ACC issue"
     assert admin_tasks[1]["delay_remark"] == "See support email"

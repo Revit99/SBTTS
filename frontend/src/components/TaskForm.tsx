@@ -1,6 +1,6 @@
 import { Button, FormControl, FormLabel, Input, Select, SimpleGrid, Stack, Textarea, chakra } from "@chakra-ui/react";
 import { useState, type FormEvent } from "react";
-import type { Task, TaskInput, User } from "../types";
+import type { Task, TaskInput, User, WorkSession } from "../types";
 import { DelayFields, delayFields } from "./DelayFields";
 
 const fields = [
@@ -32,7 +32,10 @@ export function TaskForm({ task, employees, busy, onSave }: {
       start_session: value("start_session") || null, end_session: value("end_session") || null,
       task_type: type || null, sheet_count: needsSheets ? Number(value("sheet_count")) : null,
       ...delayFields(data),
-      ...(task?.actual_completion_date ? { actual_completion_date: completion } : {}),
+      ...(task?.actual_completion_date ? {
+        actual_completion_date: completion,
+        actual_completion_session: (value("actual_completion_session") || null) as WorkSession | null,
+      } : {}),
     });
   }
 
@@ -75,10 +78,18 @@ export function TaskForm({ task, employees, busy, onSave }: {
       </Stack>)}
     </SimpleGrid>
     <FormControl><FormLabel>Task description</FormLabel><Textarea name="description" defaultValue={task?.description} maxLength={4000} /></FormControl>
-    {task?.actual_completion_date && <FormControl isRequired>
-      <FormLabel>Actual completion date</FormLabel>
-      <Input type="date" value={completion} onChange={event => setCompletion(event.target.value)} />
-    </FormControl>}
+    {task?.actual_completion_date && <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
+      <FormControl isRequired>
+        <FormLabel>Actual completion date</FormLabel>
+        <Input type="date" value={completion} onChange={event => setCompletion(event.target.value)} />
+      </FormControl>
+      <FormControl isRequired={Boolean(task.actual_completion_session)}>
+        <FormLabel>Actual completion session</FormLabel>
+        <Select name="actual_completion_session" placeholder="Select session" defaultValue={task.actual_completion_session ?? ""}>
+          <option>Forenoon</option><option>Afternoon</option>
+        </Select>
+      </FormControl>
+    </SimpleGrid>}
     {showDelay && <DelayFields task={task} />}
     <Button type="submit" colorScheme="blue" isLoading={busy}>{task ? "Save task" : "Create task"}</Button>
   </Stack></chakra.form>;

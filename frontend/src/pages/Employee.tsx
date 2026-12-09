@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SummaryCards } from "../components/Summary";
 import { TaskList } from "../components/TaskList";
 import { api, errorMessage } from "../services/api";
-import type { Summary, Task } from "../types";
+import type { Summary, Task, WorkSession } from "../types";
 
 export function Employee({ token }: { token: string }) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -29,11 +29,13 @@ export function Employee({ token }: { token: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function saveCompletion(task: Task, date: string) {
+  async function saveCompletion(task: Task, date: string, session: WorkSession) {
     setBusy(true);
     setError("");
     try {
-      const updated = await api<Task>("/tasks/" + task.id + "/completion", token, "PATCH", { actual_completion_date: date });
+      const updated = await api<Task>("/tasks/" + task.id + "/completion", token, "PATCH", {
+        actual_completion_date: date, actual_completion_session: session,
+      });
       setTasks(current => current.map(item => item.id === task.id ? updated : item));
       setSummary(await api<Summary>("/tasks/my-summary", token));
     } catch (failure) {

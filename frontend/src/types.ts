@@ -10,6 +10,8 @@ export interface Session {
   user: User;
 }
 
+export type WorkSession = "Forenoon" | "Afternoon";
+
 export interface TaskInput {
   project: string;
   building: string | null;
@@ -26,12 +28,14 @@ export interface TaskInput {
   delay_reason: string | null;
   delay_remark: string | null;
   actual_completion_date?: string | null;
+  actual_completion_session?: WorkSession | null;
   employee_id: number;
 }
 
 export interface Task extends TaskInput {
   id: number;
   actual_completion_date: string | null;
+  actual_completion_session: WorkSession | null;
   efficiency: number | null;
 }
 
