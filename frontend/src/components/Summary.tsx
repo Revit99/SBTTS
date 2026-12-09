@@ -38,12 +38,19 @@ export function SummaryTable({ summaries, onSelect, busy }: {
     <Table size="sm">
       <Thead><Tr><Th>Employee</Th><Th isNumeric>Assigned</Th><Th isNumeric>Completed</Th><Th isNumeric>On time</Th>
         <Th isNumeric>Late</Th><Th isNumeric>Pending</Th><Th isNumeric>Efficiency</Th><Th isNumeric>Rating</Th><Th>Details</Th></Tr></Thead>
-      <Tbody>{summaries.map(summary => <Tr key={summary.employee.id}>
+      <Tbody>{summaries.map(summary => <Tr key={summary.employee.id}
+        cursor={busy ? "default" : "pointer"} _hover={busy ? undefined : { bg: "blue.50" }}
+        _focusWithin={{ bg: "blue.50" }}
+        onClick={busy ? undefined : () => onSelect(summary.employee.id)}>
         <Td><Text fontWeight="semibold">{summary.employee.name}</Text><Text color="gray.600">{summary.employee.email}</Text></Td>
         <Td isNumeric>{summary.assigned}</Td><Td isNumeric>{summary.completed}</Td><Td isNumeric>{summary.on_time}</Td>
         <Td isNumeric>{summary.late}</Td><Td isNumeric>{summary.pending}</Td><Td isNumeric>{percent(summary.efficiency)}</Td>
         <Td isNumeric><Badge colorScheme="blue">{rating(summary.rating)}</Badge><Box><Stars value={summary.rating} /></Box></Td>
-        <Td><Button size="sm" isDisabled={busy} onClick={() => onSelect(summary.employee.id)}>View</Button></Td>
+        <Td><Button size="sm" isDisabled={busy} aria-label={`View tasks for ${summary.employee.name}`}
+          onClick={event => {
+            event.stopPropagation();
+            onSelect(summary.employee.id);
+          }}>View tasks</Button></Td>
       </Tr>)}</Tbody>
     </Table>
   </TableContainer>;
