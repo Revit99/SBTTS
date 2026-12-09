@@ -44,6 +44,14 @@ export function TaskForm({ task, employees, busy, onSave }: {
       {fields.map(([field, label]) => <FormControl isRequired={field !== "building"} key={field}>
         <FormLabel>{label}</FormLabel><Input name={field} defaultValue={task?.[field] ?? ""} maxLength={120} />
       </FormControl>)}
+      <FormControl isRequired isDisabled={Boolean(task?.actual_completion_date)}>
+        <FormLabel>Assign employee</FormLabel>
+        <Select name="employee_id" placeholder="Select employee" defaultValue={task?.employee_id}>
+          {employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} ({employee.email})</option>)}
+        </Select>
+      </FormControl>
+    </SimpleGrid>
+    <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
       <FormControl isRequired={!task}><FormLabel>Task type</FormLabel>
         <Select name="task_type" placeholder="Select task type" value={type} onChange={event => setType(event.target.value)}>
           {taskTypes.map(option => <option key={option}>{option}</option>)}
@@ -53,6 +61,8 @@ export function TaskForm({ task, employees, busy, onSave }: {
         <Input name="sheet_count" type="number" min={1} max={2147483647} step={1}
           key={type} defaultValue={needsSheets ? task?.sheet_count ?? "" : ""} />
       </FormControl>
+    </SimpleGrid>
+    <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
       {(["start", "end"] as const).map(part => <Stack key={part}>
         <FormControl isRequired>
           <FormLabel>{part === "start" ? "Start date" : "End date"}</FormLabel>
@@ -67,12 +77,6 @@ export function TaskForm({ task, employees, busy, onSave }: {
         </FormControl>
       </Stack>)}
     </SimpleGrid>
-    <FormControl isRequired isDisabled={Boolean(task?.actual_completion_date)}>
-      <FormLabel>Assign employee</FormLabel>
-      <Select name="employee_id" placeholder="Select employee" defaultValue={task?.employee_id}>
-        {employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} ({employee.email})</option>)}
-      </Select>
-    </FormControl>
     <FormControl><FormLabel>Task description</FormLabel><Textarea name="description" defaultValue={task?.description} maxLength={4000} /></FormControl>
     {task?.actual_completion_date && <FormControl isRequired>
       <FormLabel>Actual completion date</FormLabel>
