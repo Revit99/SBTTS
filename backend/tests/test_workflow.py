@@ -65,13 +65,26 @@ def test_tasks_roles_and_rating(client):
     }
     assert client.post("/api/tasks", headers=admin, json={**task_with_details, "sheet_count": None}).status_code == 422
     corrected = client.put(f"/api/tasks/{tasks[1]}", headers=admin, json={
-        **task_with_details, "actual_completion_date": "2026-12-07", "delay_reason": "ACC issue",
-        "delay_remark": "See support email",
+        **task_with_details, "actual_completion_date": "2026-12-07",
     })
     assert corrected.status_code == 200, corrected.text
     assert corrected.json()["actual_completion_date"] == "2026-12-07"
-    assert corrected.json()["efficiency"] is None
+    assert corrected.json()["efficiency"] == 60
     assert corrected.json()["sheet_count"] == 4
+    delay_url = f"/api/tasks/{tasks[1]}/delay"
+    delay = {"delay_reason": "ACC issue", "delay_remark": "See support email"}
+    assert client.patch(delay_url, headers=employee, json=delay).status_code == 403
+    productivity_delay = client.patch(
+        delay_url, headers=admin, json={**delay, "delay_reason": "Less productivity by the resource"},
+    )
+    assert productivity_delay.json()["efficiency"] == 60
+    recorded = client.patch(delay_url, headers=admin, json=delay)
+    assert recorded.status_code == 200
+    assert recorded.json()["efficiency"] is None
+    assert recorded.json()["actual_completion_date"] == "2026-12-07"
+    admin_tasks = client.get("/api/tasks", headers=admin).json()
+    assert admin_tasks[1]["delay_reason"] == "ACC issue"
+    assert admin_tasks[1]["delay_remark"] == "See support email"
     employee_tasks = client.get("/api/tasks", headers=employee).json()
     assert employee_tasks[1]["delay_remark"] is None
     filtered = "/api/reports/employees?from_date=2026-12-05&to_date=2026-12-05&sort=efficiency"

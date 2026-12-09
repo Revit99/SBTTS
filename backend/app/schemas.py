@@ -86,6 +86,11 @@ class Completion(Input):
     actual_completion_date: date
 
 
+class TaskDelay(Input):
+    delay_reason: DelayReason | None
+    delay_remark: Description | None
+
+
 class TaskUpdate(TaskInput):
     actual_completion_date: date | None = None
 

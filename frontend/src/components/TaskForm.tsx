@@ -1,16 +1,13 @@
 import { Button, FormControl, FormLabel, Input, Select, SimpleGrid, Stack, Textarea, chakra } from "@chakra-ui/react";
 import { useState, type FormEvent } from "react";
 import type { Task, TaskInput, User } from "../types";
+import { DelayFields, delayFields } from "./DelayFields";
 
 const fields = [
   ["project", "Project"], ["building", "Building name"], ["discipline", "Discipline"],
   ["sub_discipline", "Sub-discipline"], ["level", "Level"],
 ] as const;
 const taskTypes = ["Modelling", "Sheet creation", "Sheet revision"];
-const delayReasons = [
-  "New information from site", "Delayed information from site", "Revised information from site",
-  "Less productivity by the resource", "ACC issue", "Internet issue",
-];
 
 export function TaskForm({ task, employees, busy, onSave }: {
   task: Task | null; employees: User[]; busy: boolean; onSave: (input: TaskInput) => void;
@@ -34,7 +31,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
       end_date: value("end_date"), employee_id: task?.actual_completion_date ? task.employee_id : Number(value("employee_id")),
       start_session: value("start_session") || null, end_session: value("end_session") || null,
       task_type: type || null, sheet_count: needsSheets ? Number(value("sheet_count")) : null,
-      delay_reason: value("delay_reason") || null, delay_remark: value("delay_remark") || null,
+      ...delayFields(data),
       ...(task?.actual_completion_date ? { actual_completion_date: completion } : {}),
     });
   }
@@ -82,16 +79,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
       <FormLabel>Actual completion date</FormLabel>
       <Input type="date" value={completion} onChange={event => setCompletion(event.target.value)} />
     </FormControl>}
-    {showDelay && <>
-      <FormControl><FormLabel>Delay reason</FormLabel>
-        <Select name="delay_reason" placeholder="Select delay reason" defaultValue={task?.delay_reason ?? ""}>
-          {delayReasons.map(reason => <option key={reason}>{reason}</option>)}
-        </Select>
-      </FormControl>
-      <FormControl><FormLabel>Delay remarks</FormLabel>
-        <Textarea name="delay_remark" defaultValue={task?.delay_remark ?? ""} maxLength={4000} />
-      </FormControl>
-    </>}
+    {showDelay && <DelayFields task={task} />}
     <Button type="submit" colorScheme="blue" isLoading={busy}>{task ? "Save task" : "Create task"}</Button>
   </Stack></chakra.form>;
 }

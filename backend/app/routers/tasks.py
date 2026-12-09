@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..metrics import summarize, task_view
 from ..models import Task, User
-from ..schemas import Completion, Summary, TaskInput, TaskUpdate, TaskView
+from ..schemas import Completion, Summary, TaskDelay, TaskInput, TaskUpdate, TaskView
 from ..security import admin_only, current_user
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -60,6 +60,18 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     for field, value in changes.items():
         setattr(task, field, value)
     task.actual_completion_date = completion
+    db.commit()
+    db.refresh(task)
+    return task_view(task, admin=True)
+
+
+@router.patch("/{task_id}/delay", response_model=TaskView, dependencies=[Depends(admin_only)])
+def update_delay(task_id: int, data: TaskDelay, db: Session = Depends(get_db)):
+    task = db.get(Task, task_id, with_for_update=True)
+    if task is None:
+        raise HTTPException(404, "Task not found")
+    task.delay_reason = data.delay_reason
+    task.delay_remark = data.delay_remark
     db.commit()
     db.refresh(task)
     return task_view(task, admin=True)

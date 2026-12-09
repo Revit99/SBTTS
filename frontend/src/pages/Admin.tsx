@@ -4,12 +4,13 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SummaryCards, SummaryTable } from "../components/Summary";
+import { DelayFields, delayFields } from "../components/DelayFields";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
 import { api, downloadEmployeeSummaries, errorMessage } from "../services/api";
 import type { EmployeeReport, Summary, Task, TaskInput } from "../types";
 
-type Dialog = { type: "task"; task: Task | null } | { type: "employee" };
+type Dialog = { type: "task"; task: Task | null } | { type: "employee" } | { type: "delay"; task: Task };
 
 export function Admin({ token }: { token: string }) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -116,6 +117,12 @@ export function Admin({ token }: { token: string }) {
     void save(dialog.task ? "/tasks/" + dialog.task.id : "/tasks", dialog.task ? "PUT" : "POST", input);
   }
 
+  function saveDelay(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (dialog?.type !== "delay") return;
+    void save("/tasks/" + dialog.task.id + "/delay", "PATCH", delayFields(new FormData(event.currentTarget)));
+  }
+
   const employees = summaries.map(summary => summary.employee);
   return <Stack spacing={5}>
     <Flex justify="space-between" wrap="wrap" gap={3}>
@@ -133,7 +140,8 @@ export function Admin({ token }: { token: string }) {
       <TabList><Tab>Tasks</Tab><Tab>Employee summaries</Tab></TabList>
       <TabPanels>
         <TabPanel px={0}><Box bg="white" borderWidth="1px" borderRadius="lg">
-          <TaskList tasks={tasks} employees={employees} showDelay onEdit={task => {
+          <TaskList tasks={tasks} employees={employees} showDelay busy={reportBusy || busy}
+            onEditDelay={task => open({ type: "delay", task })} onEdit={task => {
             if (!reportBusy && !busy) open({ type: "task", task });
           }} />
         </Box></TabPanel>
@@ -171,7 +179,8 @@ export function Admin({ token }: { token: string }) {
     </Tabs>}
     <Modal isOpen={dialog !== null} onClose={() => !busy && setDialog(null)} size="xl" scrollBehavior="inside">
       <ModalOverlay /><ModalContent>
-        <ModalHeader>{dialog?.type === "employee" ? "Add employee" : dialog?.task ? "Edit task" : "Create task"}</ModalHeader>
+        <ModalHeader>{dialog?.type === "employee" ? "Add employee" : dialog?.type === "delay" ?
+          "Delay details for task #" + dialog.task.id : dialog?.task ? "Edit task" : "Create task"}</ModalHeader>
         <ModalCloseButton isDisabled={busy} />
         <ModalBody pb={6}>
           {dialogError && <Alert status="error" mb={4}><AlertIcon />{dialogError}</Alert>}
@@ -182,6 +191,10 @@ export function Admin({ token }: { token: string }) {
             <Button colorScheme="blue" type="submit" isLoading={busy}>Create employee</Button>
           </Stack></chakra.form>}
           {dialog?.type === "task" && <TaskForm key={dialog.task?.id ?? "new"} task={dialog.task} employees={employees} busy={busy} onSave={saveTask} />}
+          {dialog?.type === "delay" && <chakra.form onSubmit={saveDelay}><Stack spacing={4}>
+            <DelayFields task={dialog.task} />
+            <Button type="submit" colorScheme="blue" isLoading={busy}>Save delay</Button>
+          </Stack></chakra.form>}
         </ModalBody>
       </ModalContent>
     </Modal>
