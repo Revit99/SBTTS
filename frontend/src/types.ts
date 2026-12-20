@@ -25,8 +25,8 @@ export interface TaskInput {
   end_session: string | null;
   task_type: string | null;
   sheet_count: number | null;
-  delay_reason: string | null;
-  delay_remark: string | null;
+  delay_reason?: string | null;
+  delay_remark?: string | null;
   actual_completion_date?: string | null;
   actual_completion_session?: WorkSession | null;
   employee_id: number;
@@ -34,6 +34,8 @@ export interface TaskInput {
 
 export interface Task extends TaskInput {
   id: number;
+  delay_reason: string | null;
+  delay_remark: string | null;
   actual_completion_date: string | null;
   actual_completion_session: WorkSession | null;
   efficiency: number | null;

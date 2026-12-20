@@ -2,6 +2,7 @@ import { Button, FormControl, FormLabel, Input, Select, SimpleGrid, Stack, Texta
 import { useState, type FormEvent } from "react";
 import type { Task, TaskInput, User, WorkSession } from "../types";
 import { DelayFields, delayFields } from "./DelayFields";
+import { isTaskDelayed } from "../services/taskSchedule";
 
 const fields = [
   ["project", "Project"], ["building", "Building name"], ["discipline", "Discipline"],
@@ -16,9 +17,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
   const [endDate, setEndDate] = useState(task?.end_date ?? "");
   const [completion, setCompletion] = useState(task?.actual_completion_date ?? "");
   const needsSheets = type === "Sheet creation" || type === "Sheet revision";
-  const today = new Date();
-  const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  const showDelay = Boolean(endDate && (completion || localDate) > endDate || task?.delay_reason || task?.delay_remark);
+  const showDelay = isTaskDelayed(endDate, completion || null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +30,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
       end_date: value("end_date"), employee_id: task?.actual_completion_date ? task.employee_id : Number(value("employee_id")),
       start_session: value("start_session") || null, end_session: value("end_session") || null,
       task_type: type || null, sheet_count: needsSheets ? Number(value("sheet_count")) : null,
-      ...delayFields(data),
+      ...(showDelay ? delayFields(data) : {}),
       ...(task?.actual_completion_date ? {
         actual_completion_date: completion,
         actual_completion_session: (value("actual_completion_session") || null) as WorkSession | null,

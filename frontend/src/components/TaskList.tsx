@@ -1,5 +1,6 @@
 import { Badge, Button, HStack, Input, Select, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
 import type { Task, User, WorkSession } from "../types";
+import { isTaskDelayed } from "../services/taskSchedule";
 
 export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, showDelay = false }: {
   tasks: Task[];
@@ -27,7 +28,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {showDelay && <Td whiteSpace="normal" minW="180px">
           {task.delay_reason && <Text>{task.delay_reason}</Text>}
           {task.delay_remark && <Text color="gray.600" whiteSpace="pre-wrap">{task.delay_remark}</Text>}
-          {onEditDelay ? <Button size="xs" mt={1} isDisabled={busy} onClick={() => onEditDelay(task)}>
+          {onEditDelay && isTaskDelayed(task.end_date, task.actual_completion_date) ? <Button size="xs" mt={1} isDisabled={busy} onClick={() => onEditDelay(task)}>
             {task.delay_reason || task.delay_remark ? "Edit delay" : "Record delay"}
           </Button> : !task.delay_reason && !task.delay_remark && "—"}
         </Td>}
