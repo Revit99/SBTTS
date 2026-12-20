@@ -55,7 +55,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
           {task.actual_completion_date}
           {task.actual_completion_session && <Text color="gray.600">{task.actual_completion_session}</Text>}
         </> : <Badge>Pending</Badge>}</Td>
-        <Td isNumeric>{task.efficiency === null ? (task.actual_completion_date ? "Excluded" : "—") : task.efficiency + "%"}</Td>
+        <Td isNumeric>{task.efficiency === null ? "—" : task.efficiency + "%"}</Td>
         {onEdit && <Td><Button size="sm" onClick={() => onEdit(task)}>Edit</Button></Td>}
       </Tr>)}</Tbody>
     </Table>

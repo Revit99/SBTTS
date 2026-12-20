@@ -7,7 +7,7 @@ def efficiency(task):
     if task.actual_completion_date <= task.end_date:
         return 100.0
     if task.delay_reason and task.delay_reason != "Less productivity by the resource":
-        return None
+        return 100.0
     planned = (task.end_date - task.start_date).days + 1
     actual = (task.actual_completion_date - task.start_date).days + 1
     return 100 * planned / actual

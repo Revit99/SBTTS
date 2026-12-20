@@ -85,7 +85,7 @@ def test_tasks_roles_and_rating(client):
     assert productivity_delay.json()["efficiency"] == 60
     recorded = client.patch(delay_url, headers=admin, json=delay)
     assert recorded.status_code == 200
-    assert recorded.json()["efficiency"] is None
+    assert recorded.json()["efficiency"] == 100
     assert recorded.json()["actual_completion_date"] == "2026-12-07"
     assert recorded.json()["actual_completion_session"] == "Afternoon"
     admin_tasks = client.get("/api/tasks", headers=admin).json()
@@ -93,11 +93,17 @@ def test_tasks_roles_and_rating(client):
     assert admin_tasks[1]["delay_remark"] == "See support email"
     employee_tasks = client.get("/api/tasks", headers=employee).json()
     assert employee_tasks[1]["delay_remark"] is None
+    third_completion = {**completion, "actual_completion_date": "2026-12-07"}
+    third_url = f"/api/tasks/{tasks[2]}"
+    assert client.patch(third_url + "/completion", headers=employee, json=third_completion).status_code == 200
+    assert client.patch(third_url + "/delay", headers=admin, json={
+        "delay_reason": "Less productivity by the resource", "delay_remark": "",
+    }).json()["efficiency"] == 60
     filtered = "/api/reports/employees?from_date=2026-12-05&to_date=2026-12-05&sort=efficiency"
     rows = client.get(filtered, headers=admin).json()
-    assert rows[0]["late"] == 1
-    assert rows[0]["efficiency"] == 100
-    assert rows[0]["rating"] == 5
+    assert rows[0]["late"] == 2
+    assert rows[0]["efficiency"] == 86.67
+    assert rows[0]["rating"] == 4.33
     outside_period = client.get(f"/api/reports/employees/{employee_id}?from_date=2026-12-06", headers=admin).json()
     assert outside_period["tasks"] == []
     assert client.get("/api/reports/employees?from_date=2026-12-07&to_date=2026-12-05", headers=admin).status_code == 422
@@ -111,8 +117,8 @@ def test_tasks_roles_and_rating(client):
     assert sheet["B2"].value.date().isoformat() == "2026-12-05"
     assert sheet["B3"].value.date().isoformat() == "2026-12-05"
     assert sheet["A6"].value == "Employee"
-    assert sheet["H6"].value == 1
-    assert sheet["I6"].value == 5
+    assert sheet["H6"].value == 0.8667
+    assert sheet["I6"].value == 4.33
     assert sheet.auto_filter.ref.startswith("A5:")
     unfiltered = client.get("/api/reports/employees.xlsx", headers=admin)
     unfiltered_sheet = load_workbook(BytesIO(unfiltered.content)).active

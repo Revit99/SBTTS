@@ -15,7 +15,7 @@ The API applies Alembic migrations and creates the initial admin during startup.
 
 On-time and early tasks score 100%. For an unclassified delay or a delay marked Less productivity by the resource, divide planned calendar days by actual calendar days and multiply by 100. Both durations include the start date. Planned and actual sessions are recorded alongside the dates. Efficiency uses calendar days.
 
-An admin can record the delay reason and private remarks. Tasks with another delay reason count as late and are excluded from the efficiency average. Pending tasks also carry no score. The overall efficiency averages the scored tasks, and the star rating divides that percentage by 20. For example, three planned days over four actual days gives 75%. Averaging that task with a 100% task gives 87.50%, or 4.38 out of 5.
+An admin can record the delay reason and private remarks. Completed tasks with another recorded delay reason count as late, score 100%, and contribute to the efficiency average. Pending tasks carry no score. The overall efficiency averages the scored tasks, and the star rating divides that percentage by 20. For example, three planned days over four actual days gives 75% for a productivity delay. Averaging that score with a 100% task gives 87.50%, or 4.38 out of 5.
 
 Use the inclusive From date and To date filters in Employee summaries to report by planned end date. Apply a sort order and export the filtered employee summary as an Excel workbook.
 

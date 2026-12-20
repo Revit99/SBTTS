@@ -67,7 +67,12 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     return task_view(task, admin=True)
 
 
-@router.patch("/{task_id}/delay", response_model=TaskView, dependencies=[Depends(admin_only)])
+@router.patch(
+    "/{task_id}/delay",
+    response_model=TaskView,
+    dependencies=[Depends(admin_only)],
+    description="Record a delay reason and remarks. Completed tasks with an external delay score 100%.",
+)
 def update_delay(task_id: int, data: TaskDelay, db: Session = Depends(get_db)):
     task = db.get(Task, task_id, with_for_update=True)
     if task is None:
