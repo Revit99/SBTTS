@@ -105,7 +105,17 @@ def test_tasks_roles_and_rating(client):
     assert export.status_code == 200
     assert export.headers["content-disposition"] == 'attachment; filename="employee-summaries.xlsx"'
     sheet = load_workbook(BytesIO(export.content)).active
-    assert sheet["A2"].value == "Employee"
-    assert sheet["H2"].value == 1
-    assert sheet["I2"].value == 5
+    assert sheet["A1"].value == "Employee Efficiency Report"
+    assert sheet["A2"].value == "From date"
+    assert sheet["A3"].value == "To date"
+    assert sheet["B2"].value.date().isoformat() == "2026-12-05"
+    assert sheet["B3"].value.date().isoformat() == "2026-12-05"
+    assert sheet["A6"].value == "Employee"
+    assert sheet["H6"].value == 1
+    assert sheet["I6"].value == 5
+    assert sheet.auto_filter.ref.startswith("A5:")
+    unfiltered = client.get("/api/reports/employees.xlsx", headers=admin)
+    unfiltered_sheet = load_workbook(BytesIO(unfiltered.content)).active
+    assert unfiltered_sheet["B2"].value == "No start limit"
+    assert unfiltered_sheet["B3"].value == "No end limit"
     assert client.get("/api/reports/employees.xlsx", headers=employee).status_code == 403

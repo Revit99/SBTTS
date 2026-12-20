@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from openpyxl import Workbook
+from openpyxl.styles import Font
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -50,12 +51,30 @@ def employees(sort: Sort = "name", query=Depends(tasks_in_period), db: Session =
     return employee_summaries(db, query, sort)
 
 
-@router.get("/employees.xlsx")
-def export_employees(sort: Sort = "name", query=Depends(tasks_in_period), db: Session = Depends(get_db)):
+@router.get("/employees.xlsx", description="Download employee summaries with a reporting period header.")
+def export_employees(
+    sort: Sort = "name", from_date: date | None = None, to_date: date | None = None,
+    db: Session = Depends(get_db),
+):
+    query = tasks_in_period(from_date, to_date)
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Employee summaries"
+    sheet.append(["Employee Efficiency Report"])
+    sheet.merge_cells("A1:I1")
+    sheet["A1"].font = Font(bold=True, size=16)
+    sheet.row_dimensions[1].height = 24
+    sheet.append(["From date", from_date or "No start limit"])
+    sheet.append(["To date", to_date or "No end limit"])
+    for row_number in (2, 3):
+        sheet.cell(row_number, 1).font = Font(bold=True)
+        sheet.cell(row_number, 2).number_format = "dd mmm yyyy"
+    sheet.append(["Period is based on planned task end dates. Both selected dates are included."])
+    sheet.merge_cells("A4:I4")
     sheet.append(["Employee", "Email", "Assigned", "Completed", "On time", "Late", "Pending", "Efficiency", "Rating out of 5"])
+    header_row = sheet.max_row
+    for cell in sheet[header_row]:
+        cell.font = Font(bold=True)
     for row in employee_summaries(db, query, sort):
         sheet.append([
             row.employee.name, row.employee.email, row.assigned, row.completed, row.on_time, row.late,
@@ -65,8 +84,8 @@ def export_employees(sort: Sort = "name", query=Depends(tasks_in_period), db: Se
         sheet.cell(sheet.max_row, 2).data_type = "s"
         sheet.cell(sheet.max_row, 8).number_format = "0.00%"
         sheet.cell(sheet.max_row, 9).number_format = "0.00"
-    sheet.freeze_panes = "C2"
-    sheet.auto_filter.ref = sheet.dimensions
+    sheet.freeze_panes = f"C{header_row + 1}"
+    sheet.auto_filter.ref = f"A{header_row}:I{sheet.max_row}"
     for column, width in zip("ABCDEFGHI", (28, 36, 13, 13, 13, 13, 13, 15, 18)):
         sheet.column_dimensions[column].width = width
     output = BytesIO()
