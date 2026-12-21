@@ -30,27 +30,65 @@ export function SummaryCards({ summary }: { summary: SummaryData }) {
   </SimpleGrid>;
 }
 
-export function SummaryTable({ summaries, onSelect, busy }: {
-  summaries: SummaryData[]; onSelect: (id: number) => void; busy?: boolean;
+const columns = [
+  ["name", "Employee"],
+  ["email", "Email"],
+  ["rating", "Rating out of 5"],
+  ["efficiency", "Efficiency"],
+  ["assigned", "Assigned"],
+  ["completed", "Completed"],
+  ["on_time", "On time"],
+  ["late", "Late"],
+  ["pending", "Pending"],
+  ["low_productivity", "Less productivity by resource"],
+  ["new_site_info", "New information from site"],
+  ["delayed_site_info", "Delayed information from site"],
+  ["revised_site_info", "Revised information from site"],
+  ["acc_issue", "ACC issue"],
+  ["internet_issue", "Internet issue"],
+  ["sheet_creation", "Sheet creation"],
+  ["sheet_revision", "Sheet revision"],
+] as const;
+export type SummaryColumn = typeof columns[number][0];
+
+function summaryValue(summary: SummaryData, key: SummaryColumn) {
+  if (key === "name" || key === "email") return summary.employee[key];
+  if (key === "rating") return rating(summary.rating);
+  if (key === "efficiency") return percent(summary.efficiency);
+  return summary[key];
+}
+
+export function SummaryTable({ summaries, onSelect, busy, sort, onSort }: {
+  summaries: SummaryData[];
+  onSelect: (id: number) => void;
+  busy?: boolean;
+  sort: string;
+  onSort: (key: SummaryColumn) => void;
 }) {
   if (!summaries.length) return <Text p={5} color="gray.600">Add an employee to see their summary.</Text>;
   return <TableContainer>
     <Table size="sm">
-      <Thead><Tr><Th>Employee</Th><Th isNumeric>Assigned</Th><Th isNumeric>Completed</Th><Th isNumeric>On time</Th>
-        <Th isNumeric>Late</Th><Th isNumeric>Pending</Th><Th isNumeric>Efficiency</Th><Th isNumeric>Rating</Th><Th>Details</Th></Tr></Thead>
+      <Thead><Tr>{columns.map(([key, label]) => {
+        const order = sort === key + ":asc" ? "ascending" : sort === key + ":desc" ? "descending" : undefined;
+        return <Th key={key} px={3} aria-sort={order}>
+          <Button variant="ghost" size="sm" px={1} isDisabled={busy} onClick={() => onSort(key)}>
+            {label}{order && <span aria-hidden="true">{order === "ascending" ? " ↑" : " ↓"}</span>}
+          </Button>
+        </Th>;
+      })}</Tr></Thead>
       <Tbody>{summaries.map(summary => <Tr key={summary.employee.id}
         cursor={busy ? "default" : "pointer"} _hover={busy ? undefined : { bg: "blue.50" }}
         _focusWithin={{ bg: "blue.50" }}
         onClick={busy ? undefined : () => onSelect(summary.employee.id)}>
-        <Td><Text fontWeight="semibold">{summary.employee.name}</Text><Text color="gray.600">{summary.employee.email}</Text></Td>
-        <Td isNumeric>{summary.assigned}</Td><Td isNumeric>{summary.completed}</Td><Td isNumeric>{summary.on_time}</Td>
-        <Td isNumeric>{summary.late}</Td><Td isNumeric>{summary.pending}</Td><Td isNumeric>{percent(summary.efficiency)}</Td>
-        <Td isNumeric><Badge colorScheme="blue">{rating(summary.rating)}</Badge><Box><Stars value={summary.rating} /></Box></Td>
-        <Td><Button size="sm" isDisabled={busy} aria-label={`View tasks for ${summary.employee.name}`}
+        <Td px={3}><Button variant="link" colorScheme="blue" size="sm" isDisabled={busy} aria-label={`View tasks for ${summary.employee.name}`}
           onClick={event => {
             event.stopPropagation();
             onSelect(summary.employee.id);
-          }}>View tasks</Button></Td>
+          }}>{summary.employee.name}</Button></Td>
+        {columns.slice(1).map(([key]) => <Td key={key} isNumeric={key !== "email"} px={3}>
+          {key === "rating" ?
+            <Badge colorScheme="blue">{summary.rating?.toFixed(2) ?? "—"}</Badge> : summaryValue(summary, key)}
+        </Td>)}
       </Tr>)}</Tbody>
     </Table>
   </TableContainer>;

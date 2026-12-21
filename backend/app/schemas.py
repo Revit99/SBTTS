@@ -106,6 +106,14 @@ class TaskView(TaskInput):
 
 
 class Summary(BaseModel):
+    low_productivity: int = 0
+    new_site_info: int = 0
+    delayed_site_info: int = 0
+    revised_site_info: int = 0
+    acc_issue: int = 0
+    internet_issue: int = 0
+    sheet_creation: int = 0
+    sheet_revision: int = 0
     employee: UserView
     assigned: int
     completed: int

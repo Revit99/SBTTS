@@ -1,3 +1,5 @@
+from collections import Counter
+
 from .schemas import Summary, TaskView
 
 
@@ -26,9 +28,21 @@ def summarize(employee, tasks):
     on_time = sum(task.actual_completion_date <= task.end_date for task in completed)
     scores = [score for task in completed if (score := efficiency(task)) is not None]
     average = sum(scores) / len(scores) if scores else None
+    delays = Counter(task.delay_reason for task in tasks)
+    sheets = Counter()
+    for task in tasks:
+        sheets[task.task_type] += task.sheet_count or 0
     return Summary(
         employee=employee, assigned=len(tasks), completed=len(completed), on_time=on_time,
         late=len(completed) - on_time, pending=len(tasks) - len(completed),
         efficiency=round(average, 2) if average is not None else None,
         rating=round(average / 20, 2) if average is not None else None,
+        low_productivity=delays["Less productivity by the resource"],
+        new_site_info=delays["New information from site"],
+        delayed_site_info=delays["Delayed information from site"],
+        revised_site_info=delays["Revised information from site"],
+        acc_issue=delays["ACC issue"],
+        internet_issue=delays["Internet issue"],
+        sheet_creation=sheets["Sheet creation"],
+        sheet_revision=sheets["Sheet revision"],
     )

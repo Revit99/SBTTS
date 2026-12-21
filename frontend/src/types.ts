@@ -42,6 +42,14 @@ export interface Task extends TaskInput {
 }
 
 export interface Summary {
+  low_productivity: number;
+  new_site_info: number;
+  delayed_site_info: number;
+  revised_site_info: number;
+  acc_issue: number;
+  internet_issue: number;
+  sheet_creation: number;
+  sheet_revision: number;
   employee: User;
   assigned: number;
   completed: number;

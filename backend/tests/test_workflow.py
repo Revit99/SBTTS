@@ -117,8 +117,19 @@ def test_tasks_roles_and_rating(client):
     assert sheet["B2"].value.date().isoformat() == "2026-12-05"
     assert sheet["B3"].value.date().isoformat() == "2026-12-05"
     assert sheet["A6"].value == "Employee"
-    assert sheet["H6"].value == 0.8667
-    assert sheet["I6"].value == 4.33
+    assert sheet["C5"].value == "Rating out of 5"
+    assert sheet["D5"].value == "Efficiency"
+    assert sheet["C6"].value == 4.33
+    assert sheet["D6"].value == 0.8667
+    assert sheet["J6"].value == 1
+    assert sheet["N6"].value == 1
+    assert sheet["P6"].value == 4
+    assert sheet["Q6"].value == 0
+    assert sheet.auto_filter.ref == "A5:Q7"
+    reversed_rows = client.get("/api/reports/employees?sort=sheet_creation:asc", headers=admin).json()
+    assert [row["sheet_creation"] for row in reversed_rows] == [0, 4]
+    exported_sort = client.get("/api/reports/employees.xlsx?sort=sheet_creation:asc", headers=admin)
+    assert load_workbook(BytesIO(exported_sort.content)).active["P6"].value == 0
     assert sheet.auto_filter.ref.startswith("A5:")
     unfiltered = client.get("/api/reports/employees.xlsx", headers=admin)
     unfiltered_sheet = load_workbook(BytesIO(unfiltered.content)).active

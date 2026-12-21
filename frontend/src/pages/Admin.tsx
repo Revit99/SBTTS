@@ -1,9 +1,9 @@
 import {
   Alert, AlertIcon, Box, Button, Flex, FormControl, FormLabel, Heading, Input, Modal, ModalBody, ModalCloseButton,
-  ModalContent, ModalHeader, ModalOverlay, Select, Spinner, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text, chakra,
+  ModalContent, ModalHeader, ModalOverlay, Spinner, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text, chakra,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { SummaryCards, SummaryTable } from "../components/Summary";
+import { SummaryCards, SummaryTable, type SummaryColumn } from "../components/Summary";
 import { DelayFields, delayFields } from "../components/DelayFields";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
@@ -23,6 +23,7 @@ export function Admin({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const sort = new URLSearchParams(query).get("sort") ?? "name:asc";
 
   const refresh = useCallback(async (filters = "") => {
     const [newTasks, newSummaries] = await Promise.all([
@@ -77,6 +78,17 @@ export function Admin({ token }: { token: string }) {
     for (const [name, value] of new FormData(event.currentTarget)) {
       if (typeof value === "string" && value) params.set(name, value);
     }
+    params.set("sort", sort);
+    await loadReports(params);
+  }
+
+  async function sortReports(column: SummaryColumn) {
+    const params = new URLSearchParams(query);
+    params.set("sort", column + (sort === column + ":asc" ? ":desc" : ":asc"));
+    await loadReports(params);
+  }
+
+  async function loadReports(params: URLSearchParams) {
     const next = "?" + params.toString();
     setError("");
     setReportBusy(true);
@@ -150,15 +162,6 @@ export function Admin({ token }: { token: string }) {
             <Flex gap={3} align="end" wrap="wrap">
               <FormControl w="auto"><FormLabel>From date</FormLabel><Input type="date" name="from_date" bg="white" /></FormControl>
               <FormControl w="auto"><FormLabel>To date</FormLabel><Input type="date" name="to_date" bg="white" /></FormControl>
-              <FormControl w="auto"><FormLabel>Sort by</FormLabel>
-                <Select name="sort" bg="white">
-                  <option value="name">Name (A–Z)</option>
-                  <option value="name_desc">Name (Z–A)</option>
-                  <option value="efficiency">Efficiency (highest first)</option>
-                  <option value="efficiency_asc">Efficiency (lowest first)</option>
-                  <option value="completed">Most tasks completed</option>
-                </Select>
-              </FormControl>
               <Button type="submit" colorScheme="blue" isDisabled={reportBusy || busy}>Apply</Button>
               <Button onClick={() => void exportReports()} isDisabled={reportBusy || busy}>Export summaries to Excel</Button>
             </Flex>
@@ -172,7 +175,8 @@ export function Admin({ token }: { token: string }) {
             <SummaryCards summary={report} />
             <Box bg="white" borderWidth="1px" borderRadius="lg"><TaskList tasks={report.tasks} showDelay /></Box>
           </Stack> : <Box bg="white" borderWidth="1px" borderRadius="lg">
-            <SummaryTable summaries={summaries} busy={reportBusy || busy} onSelect={id => void showReport(id)} />
+            <SummaryTable summaries={summaries} busy={reportBusy || busy} sort={sort}
+              onSort={column => void sortReports(column)} onSelect={id => void showReport(id)} />
           </Box>}
         </Stack></TabPanel>
       </TabPanels>
