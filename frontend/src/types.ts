@@ -34,6 +34,7 @@ export interface TaskInput {
 }
 
 export interface Task extends TaskInput {
+  drawing_numbers: string[] | null;
   id: number;
   delay_reason: string | null;
   revised_target_date: string | null;

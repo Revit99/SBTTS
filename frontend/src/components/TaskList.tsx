@@ -4,7 +4,7 @@ import { isTaskDelayed } from "../services/taskSchedule";
 import { useMemo, useState } from "react";
 import { sortedTasks, type TaskColumn, type TaskSort } from "../services/taskSort";
 
-export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, detail = false, showDelay = false }: {
+export function TaskList({ tasks, employees, busy, onDrawings, onEdit, onEditDelay, onComplete, detail = false, showDelay = false }: {
   tasks: Task[];
   employees?: User[];
   busy?: boolean;
@@ -12,6 +12,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
   showDelay?: boolean;
   onEdit?: (task: Task) => void;
   onEditDelay?: (task: Task) => void;
+  onDrawings?: (task: Task, numbers: string[]) => Promise<void>;
   onComplete?: (task: Task, date: string, session: WorkSession) => Promise<void>;
 }) {
   const [sort, setSort] = useState<TaskSort | null>(null);
@@ -47,6 +48,12 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
       <Tbody>{rows.map(task => <Tr key={task.id}>
         <Td whiteSpace="normal" minW="180px"><Text fontWeight="semibold">#{task.id}</Text>
           {task.task_type && <Text>{task.task_type}{task.sheet_count !== null && ` · ${task.sheet_count} sheets`}</Text>}
+          {onDrawings && task.sheet_count && !task.actual_completion_date ?
+            <DrawingEditor task={task} count={task.sheet_count} save={onDrawings} busy={busy} />
+            : task.drawing_numbers?.some(Boolean) && <details>
+            <summary style={{ cursor: "pointer" }}>Drawing numbers</summary>
+            {task.drawing_numbers.map((number, index) => <Text key={index}>Sheet {index + 1}: {number || "N/A"}</Text>)}
+          </details>}
           {task.description}</Td>
         {showDelay && <Td whiteSpace="normal" minW="180px">
           {task.delay_reason && <Text>{task.delay_reason}</Text>}
@@ -87,4 +94,29 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
       </Tr>)}</Tbody>
     </Table>
   </TableContainer>;
+}
+
+function DrawingEditor({ task, count, save, busy }: {
+  task: Task; count: number; save: (task: Task, numbers: string[]) => Promise<void>; busy?: boolean;
+}) {
+  const [limit, setLimit] = useState(50);
+  return <details>
+    <summary style={{ cursor: "pointer" }}>Enter drawing numbers ({task.drawing_numbers?.filter(Boolean).length ?? 0}/{count})</summary>
+    <chakra.form minW="240px" onSubmit={event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const numbers = data.getAll("drawing").map(value => String(value).trim());
+      void save(task, numbers);
+    }}>
+      <chakra.div maxH="230px" overflowY="auto" p={1}>
+        {Array.from({ length: Math.min(limit, count) }, (_, i) =>
+          <chakra.label key={i} display="block" mb={2}>Sheet {i + 1}
+            <Input name="drawing" size="sm" maxLength={120} placeholder="Drawing reference no."
+              defaultValue={task.drawing_numbers?.[i] ?? ""} />
+          </chakra.label>)}
+      </chakra.div>
+      {limit < count ? <Button size="sm" type="button" onClick={() => setLimit(limit + 50)}>Show more assigned sheets</Button> :
+        <Button size="sm" type="submit" isLoading={busy} colorScheme="blue">Save drawing numbers</Button>}
+    </chakra.form>
+  </details>;
 }

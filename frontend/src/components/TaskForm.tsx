@@ -58,7 +58,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
       </FormControl>
       <FormControl isDisabled={!needsSheets} isRequired={needsSheets}><FormLabel>Number of sheets</FormLabel>
         <Input name="sheet_count" type="number" min={1} max={2147483647} step={1}
-          key={type} defaultValue={needsSheets ? task?.sheet_count ?? "" : ""} />
+          key={needsSheets ? "sheets" : "other"} defaultValue={needsSheets ? task?.sheet_count ?? "" : ""} />
       </FormControl>
     </SimpleGrid>
     <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..metrics import summarize, task_view
 from ..models import Task, User
-from ..schemas import Completion, Summary, TaskDelay, TaskInput, TaskUpdate, TaskView
+from ..schemas import Completion, Drawings, Summary, TaskDelay, TaskInput, TaskUpdate, TaskView
 from ..security import admin_only, current_user
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -67,6 +67,12 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     changes = data.model_dump(exclude={"actual_completion_date", "actual_completion_session"}, exclude_unset=True)
     if "task_type" in changes:
         changes["sheet_count"] = data.sheet_count
+    if "drawing_numbers" not in changes and task.drawing_numbers:
+        count = changes.get("sheet_count", task.sheet_count) or 0
+        if count < len(task.drawing_numbers) and any(task.drawing_numbers[count:]):
+            raise HTTPException(422, "Review drawing numbers before reducing the sheet count")
+        if count < len(task.drawing_numbers):
+            changes["drawing_numbers"] = task.drawing_numbers[:count] or None
     reason = changes.get("delay_reason", task.delay_reason)
     if not reason or reason == "Less productivity by the resource":
         changes.setdefault("revised_target_date", None)
@@ -98,6 +104,23 @@ def update_delay(task_id: int, data: TaskDelay, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(task)
     return task_view(task, admin=True)
+
+
+@router.patch("/{task_id}/drawings", response_model=TaskView)
+def save_drawings(task_id: int, data: Drawings, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.role != "employee":
+        raise HTTPException(403, "Only the assigned employee can enter drawing numbers")
+    task = db.scalar(select(Task).where(Task.id == task_id, Task.employee_id == user.id).with_for_update())
+    if task is None:
+        raise HTTPException(404, "Task not found")
+    if task.actual_completion_date is not None:
+        raise HTTPException(409, "This task is already complete")
+    if not task.sheet_count or len(data.drawing_numbers) != task.sheet_count:
+        raise HTTPException(422, "The drawing fields must match the assigned sheet count")
+    task.drawing_numbers = data.drawing_numbers
+    db.commit()
+    db.refresh(task)
+    return task_view(task)
 
 
 @router.patch("/{task_id}/completion", response_model=TaskView)

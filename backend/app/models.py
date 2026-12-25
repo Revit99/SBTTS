@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -31,6 +31,7 @@ class Task(Base):
     end_session: Mapped[str | None] = mapped_column(String(9))
     task_type: Mapped[str | None] = mapped_column(String(20))
     sheet_count: Mapped[int | None]
+    drawing_numbers: Mapped[list[str] | None] = mapped_column(JSON)
     delay_reason: Mapped[str | None] = mapped_column(String(60))
     revised_target_date: Mapped[date | None]
     delay_remark: Mapped[str | None] = mapped_column(Text)

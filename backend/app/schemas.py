@@ -99,7 +99,12 @@ class TaskUpdate(TaskInput):
     actual_completion_session: Session | None = None
 
 
+class Drawings(Input):
+    drawing_numbers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]]
+
+
 class TaskView(TaskInput):
+    drawing_numbers: list[str] | None
     model_config = ConfigDict(from_attributes=True)
     id: int
     actual_completion_date: date | None

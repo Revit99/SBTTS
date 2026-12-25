@@ -29,6 +29,19 @@ export function Employee({ token }: { token: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  async function saveDrawings(task: Task, numbers: string[]) {
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await api<Task>("/tasks/" + task.id + "/drawings", token, "PATCH", { drawing_numbers: numbers });
+      setTasks(current => current.map(item => item.id === task.id ? updated : item));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveCompletion(task: Task, date: string, session: WorkSession) {
     setBusy(true);
     setError("");
@@ -50,7 +63,7 @@ export function Employee({ token }: { token: string }) {
     {error && <Alert status="error"><AlertIcon />{error}<Button size="sm" ml={3} onClick={() => void refresh()}>Refresh</Button></Alert>}
     {loading ? <Spinner aria-label="Loading tasks" /> : <>
       {summary && <SummaryCards summary={summary} />}
-      <Box bg="white" borderWidth="1px" borderRadius="lg"><TaskList tasks={tasks} busy={busy} onComplete={saveCompletion} /></Box>
+      <Box bg="white" borderWidth="1px" borderRadius="lg"><TaskList tasks={tasks} busy={busy} onComplete={saveCompletion} onDrawings={saveDrawings} /></Box>
     </>}
   </Stack>;
 }

@@ -169,3 +169,33 @@ def test_modelling_days(client):
     sheet = load_workbook(BytesIO(client.get(url + ".xlsx", headers=admin).content)).active
     assert (sheet["R6"].value, sheet["S6"].value) == (3, 1)
     assert sheet.auto_filter.ref == "A5:S6"
+
+
+def test_employee_drawing_limits(client):
+    admin = login(client, "admin@example.com")
+    employee_id = add_employee(client, admin, "Employee", "worker@example.com")
+    add_employee(client, admin, "Other", "other@example.com")
+    employee = login(client, "worker@example.com")
+    other = login(client, "other@example.com")
+    task_fields = {
+        "project": "Station", "discipline": "Architecture", "sub_discipline": "Interiors",
+        "level": "01", "description": "Review layout", "start_date": "2026-12-03",
+        "end_date": "2026-12-05", "employee_id": employee_id,
+    }
+    task = client.post("/api/tasks", headers=admin, json=task_fields).json()
+    task_with_details = task_fields
+    for kind in ("Sheet creation", "Sheet revision"):
+        assigned = client.put(f"/api/tasks/{task['id']}", headers=admin, json={**task_with_details, "task_type": kind, "sheet_count": 5})
+        assert assigned.status_code == 200
+        path = f"/api/tasks/{task['id']}/drawings"
+        numbers = {"drawing_numbers": ["A-01", "A-02", "A-03", "A-04", "A-05"]}
+        assert client.patch(path, headers=other, json=numbers).status_code == 404
+        assert client.patch(path, headers=admin, json=numbers).status_code == 403
+        assert client.patch(path, headers=employee, json={"drawing_numbers": numbers["drawing_numbers"] + ["A-06"]}).status_code == 422
+        assert client.patch(path, headers=employee, json={**numbers, "sheet_count": 6}).status_code == 422
+        assert client.patch(path, headers=employee, json=numbers).json()["drawing_numbers"] == numbers["drawing_numbers"]
+    assert client.put(f"/api/tasks/{task['id']}", headers=admin, json={**task_with_details, "task_type": "Sheet revision", "sheet_count": 5}).status_code == 200
+    assert client.patch(f"/api/tasks/{task['id']}/completion", headers=employee, json={
+        "actual_completion_date": "2026-12-07", "actual_completion_session": "Afternoon",
+    }).status_code == 200
+    assert client.patch(path, headers=employee, json=numbers).status_code == 409
