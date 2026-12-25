@@ -4,10 +4,11 @@ import { isTaskDelayed } from "../services/taskSchedule";
 import { useMemo, useState } from "react";
 import { sortedTasks, type TaskColumn, type TaskSort } from "../services/taskSort";
 
-export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, showDelay = false }: {
+export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, detail = false, showDelay = false }: {
   tasks: Task[];
   employees?: User[];
   busy?: boolean;
+  detail?: boolean;
   showDelay?: boolean;
   onEdit?: (task: Task) => void;
   onEditDelay?: (task: Task) => void;
@@ -34,7 +35,12 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {header("id", "Task")}{showDelay && header("delay", "Delay reason")}
         {header("project", "Project / building")}{header("discipline", "Discipline / level")}
         {employees && header("employee", "Employee")}
-        {header("start", "Start")}{header("due", "Due")}{header("completion", "Actual completion")}
+        {header("start", detail ? "Initial Start Date" : "Start")}
+        {header("due", detail ? "Initial Target Date" : "Due")}
+        {detail && header("revised", "Revised Target Date")}
+        {detail && header("assignedDays", "No. of Days Assigned")}
+        {header("completion", "Actual completion")}
+        {detail && header("actualDays", "No. of Actual Days")}
         {header("efficiency", "Efficiency")}
         {onEdit && <Th>Actions</Th>}
       </Tr></Thead>
@@ -54,6 +60,8 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {employees && <Td>{employees.find(employee => employee.id === task.employee_id)?.name ?? task.employee_id}</Td>}
         <Td>{task.start_date}{task.start_session && <Text color="gray.600">{task.start_session}</Text>}</Td>
         <Td>{task.end_date}{task.end_session && <Text color="gray.600">{task.end_session}</Text>}</Td>
+        {detail && <Td>{task.revised_target_date ?? "—"}</Td>}
+        {detail && <Td isNumeric>{task.assigned_days}</Td>}
         <Td>{onComplete && !task.actual_completion_date ? <chakra.form onSubmit={event => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -73,6 +81,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
           {task.actual_completion_date}
           {task.actual_completion_session && <Text color="gray.600">{task.actual_completion_session}</Text>}
         </> : <Badge>Pending</Badge>}</Td>
+        {detail && <Td isNumeric>{task.actual_days ?? "—"}</Td>}
         <Td isNumeric>{task.efficiency === null ? "â€”" : task.efficiency + "%"}</Td>
         {onEdit && <Td><Button size="sm" onClick={() => onEdit(task)}>Edit</Button></Td>}
       </Tr>)}</Tbody>

@@ -147,12 +147,22 @@ def test_modelling_days(client):
         "end_date": "2026-12-07", "end_session": "Afternoon", "employee_id": uid, "task_type": "Modelling",
     }
     task = client.post("/api/tasks", headers=admin, json=fields).json()
+    assert task["assigned_days"] == 1.5 and task["actual_days"] is None
     assert client.patch(f"/api/tasks/{task['id']}/completion", headers=worker, json={
         "actual_completion_date": "2026-12-07", "actual_completion_session": "Forenoon",
     }).status_code == 200
     assert client.post("/api/tasks", headers=admin, json=fields).status_code == 201
     assert client.post("/api/tasks", headers=admin, json={**fields, "task_type": "Sheet creation", "sheet_count": 6}).status_code == 201
     url = "/api/reports/employees"
+    delay_path = f"/api/tasks/{task['id']}/delay"
+    revision = {"delay_reason": "ACC issue", "delay_remark": "Site email", "revised_target_date": "2026-12-08"}
+    assert client.patch(delay_path, headers=worker, json=revision).status_code == 403
+    assert client.patch(delay_path, headers=admin, json={**revision, "delay_reason": "Less productivity by the resource"}).status_code == 422
+    assert client.patch(delay_path, headers=admin, json=revision).status_code == 200
+    detail = client.get(url + "/" + str(fields["employee_id"]), headers=admin).json()["tasks"][0]
+    assert detail["revised_target_date"] == "2026-12-08"
+    assert detail["end_date"] == "2026-12-07"
+    assert detail["assigned_days"] == 1.5 and detail["actual_days"] == 1
     for key in ("modelling_assigned", "modelling_taken"):
         data = client.get(url + "?sort=" + key + ":desc", headers=admin).json()[0]
         assert (data["modelling_assigned"], data["modelling_taken"]) == (3, 1)

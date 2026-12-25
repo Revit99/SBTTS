@@ -11,6 +11,15 @@ from ..security import admin_only, current_user
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
+def validate_revision(reason, target, due):
+    if target is None:
+        return
+    if not reason or reason == "Less productivity by the resource":
+        raise HTTPException(422, "Only external delays can have a revised target date")
+    if target <= due:
+        raise HTTPException(422, "Revised target date must be after the initial target date")
+
+
 @router.get("", response_model=list[TaskView])
 def list_tasks(user: User = Depends(current_user), db: Session = Depends(get_db)):
     query = select(Task).order_by(Task.end_date, Task.id)
@@ -33,6 +42,7 @@ def require_employee(db, employee_id):
 @router.post("", response_model=TaskView, status_code=201, dependencies=[Depends(admin_only)])
 def create_task(data: TaskInput, db: Session = Depends(get_db)):
     require_employee(db, data.employee_id)
+    validate_revision(data.delay_reason, data.revised_target_date, data.end_date)
     task = Task(**data.model_dump())
     db.add(task)
     db.commit()
@@ -57,6 +67,10 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     changes = data.model_dump(exclude={"actual_completion_date", "actual_completion_session"}, exclude_unset=True)
     if "task_type" in changes:
         changes["sheet_count"] = data.sheet_count
+    reason = changes.get("delay_reason", task.delay_reason)
+    if not reason or reason == "Less productivity by the resource":
+        changes.setdefault("revised_target_date", None)
+    validate_revision(reason, changes.get("revised_target_date", task.revised_target_date), data.end_date)
     for field, value in changes.items():
         setattr(task, field, value)
     task.actual_completion_date = completion
@@ -77,6 +91,8 @@ def update_delay(task_id: int, data: TaskDelay, db: Session = Depends(get_db)):
     task = db.get(Task, task_id, with_for_update=True)
     if task is None:
         raise HTTPException(404, "Task not found")
+    validate_revision(data.delay_reason, data.revised_target_date, task.end_date)
+    task.revised_target_date = data.revised_target_date
     task.delay_reason = data.delay_reason
     task.delay_remark = data.delay_remark
     db.commit()

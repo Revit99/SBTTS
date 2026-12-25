@@ -173,7 +173,7 @@ export function Admin({ token }: { token: string }) {
               <Heading size="md">{report.employee.name}</Heading>
             </Flex>
             <SummaryCards summary={report} />
-            <Box bg="white" borderWidth="1px" borderRadius="lg"><TaskList tasks={report.tasks} showDelay /></Box>
+            <Box bg="white" borderWidth="1px" borderRadius="lg"><TaskList tasks={report.tasks} detail showDelay /></Box>
           </Stack> : <Box bg="white" borderWidth="1px" borderRadius="lg">
             <SummaryTable summaries={summaries} busy={reportBusy || busy} sort={sort}
               onSort={column => void sortReports(column)} onSelect={id => void showReport(id)} />

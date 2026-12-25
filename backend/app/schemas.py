@@ -68,6 +68,7 @@ class TaskInput(Input):
     task_type: TaskType | None = None
     sheet_count: int | None = Field(default=None, ge=1, le=2147483647)
     delay_reason: DelayReason | None = None
+    revised_target_date: date | None = None
     delay_remark: Description | None = None
     employee_id: int
 
@@ -89,6 +90,7 @@ class Completion(Input):
 
 class TaskDelay(Input):
     delay_reason: DelayReason | None
+    revised_target_date: date | None = None
     delay_remark: Description | None
 
 
@@ -102,6 +104,8 @@ class TaskView(TaskInput):
     id: int
     actual_completion_date: date | None
     actual_completion_session: Session | None
+    assigned_days: float
+    actual_days: float | None
     efficiency: float | None
 
 

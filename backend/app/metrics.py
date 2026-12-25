@@ -16,11 +16,16 @@ def efficiency(task):
 
 
 def task_view(task, *, admin=False):
-    fields = {name: getattr(task, name) for name in TaskView.model_fields if name != "efficiency"}
+    fields = {name: getattr(task, name) for name in TaskView.model_fields if name not in ("efficiency", "assigned_days", "actual_days")}
     if not admin:
         fields["delay_remark"] = None
     score = efficiency(task)
-    return TaskView(**fields, efficiency=round(score, 2) if score is not None else None)
+    return TaskView(
+        **fields, efficiency=round(score, 2) if score is not None else None,
+        assigned_days=working_days(task, task.end_date, task.end_session),
+        actual_days=working_days(task, task.actual_completion_date, task.actual_completion_session)
+        if task.actual_completion_date else None,
+    )
 
 
 def working_days(task, end, session):

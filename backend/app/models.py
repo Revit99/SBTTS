@@ -32,6 +32,7 @@ class Task(Base):
     task_type: Mapped[str | None] = mapped_column(String(20))
     sheet_count: Mapped[int | None]
     delay_reason: Mapped[str | None] = mapped_column(String(60))
+    revised_target_date: Mapped[date | None]
     delay_remark: Mapped[str | None] = mapped_column(Text)
     actual_completion_date: Mapped[date | None]
     actual_completion_session: Mapped[str | None] = mapped_column(String(9))
