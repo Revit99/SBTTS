@@ -114,6 +114,8 @@ class Summary(BaseModel):
     internet_issue: int = 0
     sheet_creation: int = 0
     sheet_revision: int = 0
+    modelling_assigned: float = 0
+    modelling_taken: float = 0
     employee: UserView
     assigned: int
     completed: int

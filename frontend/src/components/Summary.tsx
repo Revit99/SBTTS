@@ -48,6 +48,8 @@ const columns = [
   ["internet_issue", "Internet issue"],
   ["sheet_creation", "Sheet creation"],
   ["sheet_revision", "Sheet revision"],
+  ["modelling_assigned", "Modelling man-days assigned"],
+  ["modelling_taken", "Modelling man-days taken"],
 ] as const;
 export type SummaryColumn = typeof columns[number][0];
 

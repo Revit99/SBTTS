@@ -125,7 +125,7 @@ def test_tasks_roles_and_rating(client):
     assert sheet["N6"].value == 1
     assert sheet["P6"].value == 4
     assert sheet["Q6"].value == 0
-    assert sheet.auto_filter.ref == "A5:Q7"
+    assert sheet.auto_filter.ref == "A5:S7"
     reversed_rows = client.get("/api/reports/employees?sort=sheet_creation:asc", headers=admin).json()
     assert [row["sheet_creation"] for row in reversed_rows] == [0, 4]
     exported_sort = client.get("/api/reports/employees.xlsx?sort=sheet_creation:asc", headers=admin)
@@ -136,3 +136,26 @@ def test_tasks_roles_and_rating(client):
     assert unfiltered_sheet["B2"].value == "No start limit"
     assert unfiltered_sheet["B3"].value == "No end limit"
     assert client.get("/api/reports/employees.xlsx", headers=employee).status_code == 403
+
+def test_modelling_days(client):
+    admin = login(client, "admin@example.com")
+    uid = add_employee(client, admin, "Model Engineer", "model@example.com")
+    worker = login(client, "model@example.com")
+    fields = {
+        "project": "Station", "discipline": "Architecture", "sub_discipline": "Interiors",
+        "level": "01", "start_date": "2026-12-04", "start_session": "Afternoon",
+        "end_date": "2026-12-07", "end_session": "Afternoon", "employee_id": uid, "task_type": "Modelling",
+    }
+    task = client.post("/api/tasks", headers=admin, json=fields).json()
+    assert client.patch(f"/api/tasks/{task['id']}/completion", headers=worker, json={
+        "actual_completion_date": "2026-12-07", "actual_completion_session": "Forenoon",
+    }).status_code == 200
+    assert client.post("/api/tasks", headers=admin, json=fields).status_code == 201
+    assert client.post("/api/tasks", headers=admin, json={**fields, "task_type": "Sheet creation", "sheet_count": 6}).status_code == 201
+    url = "/api/reports/employees"
+    for key in ("modelling_assigned", "modelling_taken"):
+        data = client.get(url + "?sort=" + key + ":desc", headers=admin).json()[0]
+        assert (data["modelling_assigned"], data["modelling_taken"]) == (3, 1)
+    sheet = load_workbook(BytesIO(client.get(url + ".xlsx", headers=admin).content)).active
+    assert (sheet["R6"].value, sheet["S6"].value) == (3, 1)
+    assert sheet.auto_filter.ref == "A5:S6"

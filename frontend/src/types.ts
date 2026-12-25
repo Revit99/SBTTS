@@ -50,6 +50,8 @@ export interface Summary {
   internet_issue: number;
   sheet_creation: number;
   sheet_revision: number;
+  modelling_assigned: number;
+  modelling_taken: number;
   employee: User;
   assigned: number;
   completed: number;

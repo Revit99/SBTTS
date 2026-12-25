@@ -34,6 +34,8 @@ COLUMNS = (
     ("internet_issue", "Internet issue", 16),
     ("sheet_creation", "Sheet creation", 18),
     ("sheet_revision", "Sheet revision", 18),
+    ("modelling_assigned", "Modelling man-days assigned", 34),
+    ("modelling_taken", "Modelling man-days taken", 32),
 )
 SORT_KEYS = {key for key, _, _ in COLUMNS}
 LEGACY_SORTS = {"name": "name:asc", "name_desc": "name:desc", "efficiency": "efficiency:desc",
@@ -80,7 +82,7 @@ def employees(sort: str = "name", query=Depends(tasks_in_period), db: Session = 
     return employee_summaries(db, query, sort)
 
 
-@router.get("/employees.xlsx", description="Download employee summaries with reporting dates, delay counts, and sheet totals.")
+@router.get("/employees.xlsx", description="Download employee summaries with reporting dates, delay counts, sheet totals and modelling man-days.")
 def export_employees(
     sort: str = "name", from_date: date | None = None, to_date: date | None = None,
     db: Session = Depends(get_db),
@@ -90,7 +92,7 @@ def export_employees(
     sheet = workbook.active
     sheet.title = "Employee summaries"
     sheet.append(["Employee Efficiency Report"])
-    sheet.merge_cells("A1:Q1")
+    sheet.merge_cells("A1:S1")
     sheet["A1"].font = Font(bold=True, size=16)
     sheet.row_dimensions[1].height = 24
     sheet.append(["From date", from_date or "No start limit"])
@@ -99,7 +101,7 @@ def export_employees(
         sheet.cell(row_number, 1).font = Font(bold=True)
         sheet.cell(row_number, 2).number_format = "dd mmm yyyy"
     sheet.append(["Period is based on planned task end dates. Both selected dates are included."])
-    sheet.merge_cells("A4:Q4")
+    sheet.merge_cells("A4:S4")
     sheet.append([label for _, label, _ in COLUMNS])
     header_row = sheet.max_row
     for cell in sheet[header_row]:
@@ -113,8 +115,8 @@ def export_employees(
         sheet.cell(sheet.max_row, 3).number_format = "0.00"
         sheet.cell(sheet.max_row, 4).number_format = "0.00%"
     sheet.freeze_panes = f"C{header_row + 1}"
-    sheet.auto_filter.ref = f"A{header_row}:Q{sheet.max_row}"
-    for column, (_, _, width) in zip("ABCDEFGHIJKLMNOPQ", COLUMNS):
+    sheet.auto_filter.ref = f"A{header_row}:S{sheet.max_row}"
+    for column, (_, _, width) in zip("ABCDEFGHIJKLMNOPQRS", COLUMNS):
         sheet.column_dimensions[column].width = width
     output = BytesIO()
     workbook.save(output)
