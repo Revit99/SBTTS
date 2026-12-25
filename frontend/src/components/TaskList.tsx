@@ -1,6 +1,8 @@
 import { Badge, Button, HStack, Input, Select, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
 import type { Task, User, WorkSession } from "../types";
 import { isTaskDelayed } from "../services/taskSchedule";
+import { useMemo, useState } from "react";
+import { sortedTasks, type TaskColumn, type TaskSort } from "../services/taskSort";
 
 export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComplete, showDelay = false }: {
   tasks: Task[];
@@ -11,17 +13,32 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
   onEditDelay?: (task: Task) => void;
   onComplete?: (task: Task, date: string, session: WorkSession) => Promise<void>;
 }) {
+  const [sort, setSort] = useState<TaskSort | null>(null);
+  const rows = useMemo(() => sortedTasks(tasks, sort, employees), [tasks, sort, employees]);
   if (!tasks.length) return <Text p={5} color="gray.600">No tasks to show.</Text>;
+
+  function header(column: TaskColumn, label: string) {
+    const active = sort?.column === column;
+    const direction = active ? (sort.descending ? "descending" : "ascending") : undefined;
+    return <Th aria-sort={direction} isNumeric={column === "efficiency"} px={3}>
+      <Button variant="ghost" size="sm" px={1} isDisabled={busy}
+        onClick={() => setSort({ column, descending: active && !sort.descending })}>
+        {label}<span aria-hidden="true">{active ? (sort.descending ? " ↓" : " ↑") : " ↕"}</span>
+      </Button>
+    </Th>;
+  }
 
   return <TableContainer>
     <Table size="sm">
       <Thead><Tr>
-        <Th>Task</Th>{showDelay && <Th>Delay reason</Th>}<Th>Project / building</Th><Th>Discipline / level</Th>
-        {employees && <Th>Employee</Th>}
-        <Th>Start</Th><Th>Due</Th><Th>Actual completion</Th><Th isNumeric>Efficiency</Th>
+        {header("id", "Task")}{showDelay && header("delay", "Delay reason")}
+        {header("project", "Project / building")}{header("discipline", "Discipline / level")}
+        {employees && header("employee", "Employee")}
+        {header("start", "Start")}{header("due", "Due")}{header("completion", "Actual completion")}
+        {header("efficiency", "Efficiency")}
         {onEdit && <Th>Actions</Th>}
       </Tr></Thead>
-      <Tbody>{tasks.map(task => <Tr key={task.id}>
+      <Tbody>{rows.map(task => <Tr key={task.id}>
         <Td whiteSpace="normal" minW="180px"><Text fontWeight="semibold">#{task.id}</Text>
           {task.task_type && <Text>{task.task_type}{task.sheet_count !== null && ` · ${task.sheet_count} sheets`}</Text>}
           {task.description}</Td>
