@@ -60,7 +60,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {employees && <Td>{employees.find(employee => employee.id === task.employee_id)?.name ?? task.employee_id}</Td>}
         <Td>{task.start_date}{task.start_session && <Text color="gray.600">{task.start_session}</Text>}</Td>
         <Td>{task.end_date}{task.end_session && <Text color="gray.600">{task.end_session}</Text>}</Td>
-        {detail && <Td>{task.revised_target_date ?? "—"}</Td>}
+        {detail && <Td>{task.revised_target_date ?? "N/A"}</Td>}
         {detail && <Td isNumeric>{task.assigned_days}</Td>}
         <Td>{onComplete && !task.actual_completion_date ? <chakra.form onSubmit={event => {
           event.preventDefault();
@@ -81,7 +81,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
           {task.actual_completion_date}
           {task.actual_completion_session && <Text color="gray.600">{task.actual_completion_session}</Text>}
         </> : <Badge>Pending</Badge>}</Td>
-        {detail && <Td isNumeric>{task.actual_days ?? "—"}</Td>}
+        {detail && <Td isNumeric>{task.actual_days ?? "ï¿½"}</Td>}
         <Td isNumeric>{task.efficiency === null ? "â€”" : task.efficiency + "%"}</Td>
         {onEdit && <Td><Button size="sm" onClick={() => onEdit(task)}>Edit</Button></Td>}
       </Tr>)}</Tbody>
