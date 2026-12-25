@@ -102,6 +102,19 @@ class TaskUpdate(TaskInput):
 class Drawings(Input):
     drawing_numbers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]]
 
+    @field_validator("drawing_numbers")
+    @classmethod
+    def unique_drawings(cls, numbers):
+        seen = {}
+        for position, number in enumerate(numbers, 1):
+            if not number:
+                continue
+            key = number.casefold()
+            if key in seen:
+                raise ValueError(f"Sheets {seen[key]} and {position} have the same drawing number")
+            seen[key] = position
+        return numbers
+
 
 class TaskView(TaskInput):
     drawing_numbers: list[str] | None

@@ -100,14 +100,27 @@ function DrawingEditor({ task, count, save, busy }: {
   task: Task; count: number; save: (task: Task, numbers: string[]) => Promise<void>; busy?: boolean;
 }) {
   const [limit, setLimit] = useState(50);
+  const [duplicate, setDuplicate] = useState("");
   return <details>
     <summary style={{ cursor: "pointer" }}>Enter drawing numbers ({task.drawing_numbers?.filter(Boolean).length ?? 0}/{count})</summary>
     <chakra.form minW="240px" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       const numbers = data.getAll("drawing").map(value => String(value).trim());
+      const seen = new Map<string, number>();
+      for (const [index, number] of numbers.entries()) {
+        if (!number) continue;
+        const key = number.toLowerCase();
+        if (seen.has(key)) {
+          setDuplicate(`Sheets ${seen.get(key)} and ${index + 1} have the same drawing number.`);
+          return;
+        }
+        seen.set(key, index + 1);
+      }
+      setDuplicate("");
       void save(task, numbers);
     }}>
+      {duplicate && <Text role="alert" color="red.600">{duplicate}</Text>}
       <chakra.div maxH="230px" overflowY="auto" p={1}>
         {Array.from({ length: Math.min(limit, count) }, (_, i) =>
           <chakra.label key={i} display="block" mb={2}>Sheet {i + 1}

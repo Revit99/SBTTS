@@ -4,6 +4,7 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SummaryCards, SummaryTable, type SummaryColumn } from "../components/Summary";
+import { SheetTracking } from "../components/SheetTracking";
 import { DelayFields, delayFields } from "../components/DelayFields";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
@@ -149,7 +150,7 @@ export function Admin({ token }: { token: string }) {
       void refresh(query).catch(failure => setError(errorMessage(failure)));
     }}>Refresh</Button></Alert>}
     {loading ? <Spinner aria-label="Loading workspace" /> : <Tabs colorScheme="blue">
-      <TabList><Tab>Tasks</Tab><Tab>Employee summaries</Tab></TabList>
+      <TabList overflowX="auto"><Tab flexShrink={0}>Tasks</Tab><Tab flexShrink={0}>Employee summaries</Tab><Tab flexShrink={0}>Sheet tracking</Tab></TabList>
       <TabPanels>
         <TabPanel px={0}><Box bg="white" borderWidth="1px" borderRadius="lg">
           <TaskList tasks={tasks} employees={employees} showDelay busy={reportBusy || busy}
@@ -179,6 +180,12 @@ export function Admin({ token }: { token: string }) {
               onSort={column => void sortReports(column)} onSelect={id => void showReport(id)} />
           </Box>}
         </Stack></TabPanel>
+        <TabPanel px={0}><SheetTracking tasks={tasks} employees={employees} busy={busy || reportBusy}
+          onRefresh={() => {
+            setReportBusy(true);
+            setError("");
+            void refresh(query).catch(failure => setError(errorMessage(failure))).finally(() => setReportBusy(false));
+          }} /></TabPanel>
       </TabPanels>
     </Tabs>}
     <Modal isOpen={dialog !== null} onClose={() => !busy && setDialog(null)} size="xl" scrollBehavior="inside">

@@ -194,6 +194,8 @@ def test_employee_drawing_limits(client):
         assert client.patch(path, headers=employee, json={"drawing_numbers": numbers["drawing_numbers"] + ["A-06"]}).status_code == 422
         assert client.patch(path, headers=employee, json={**numbers, "sheet_count": 6}).status_code == 422
         assert client.patch(path, headers=employee, json=numbers).json()["drawing_numbers"] == numbers["drawing_numbers"]
+        duplicate = {"drawing_numbers": ["A-01", " a-01 ", "", "", ""]}
+        assert client.patch(path, headers=employee, json=duplicate).status_code == 422
     assert client.put(f"/api/tasks/{task['id']}", headers=admin, json={**task_with_details, "task_type": "Sheet revision", "sheet_count": 5}).status_code == 200
     assert client.patch(f"/api/tasks/{task['id']}/completion", headers=employee, json={
         "actual_completion_date": "2026-12-07", "actual_completion_session": "Afternoon",
