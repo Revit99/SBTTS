@@ -37,7 +37,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {employees && header("employee", "Employee")}
         {header("start", detail ? "Initial Start Date" : "Start")}
         {header("due", detail ? "Initial Target Date" : "Due")}
-        {detail && header("revised", "Revised Target Date")}
+        {showDelay && header("revised", "Revised Target Date")}
         {detail && header("assignedDays", "No. of Days Assigned")}
         {header("completion", "Actual completion")}
         {detail && header("actualDays", "No. of Actual Days")}
@@ -60,7 +60,7 @@ export function TaskList({ tasks, employees, busy, onEdit, onEditDelay, onComple
         {employees && <Td>{employees.find(employee => employee.id === task.employee_id)?.name ?? task.employee_id}</Td>}
         <Td>{task.start_date}{task.start_session && <Text color="gray.600">{task.start_session}</Text>}</Td>
         <Td>{task.end_date}{task.end_session && <Text color="gray.600">{task.end_session}</Text>}</Td>
-        {detail && <Td>{task.revised_target_date ?? "N/A"}</Td>}
+        {showDelay && <Td>{task.revised_target_date ?? "N/A"}</Td>}
         {detail && <Td isNumeric>{task.assigned_days}</Td>}
         <Td>{onComplete && !task.actual_completion_date ? <chakra.form onSubmit={event => {
           event.preventDefault();
