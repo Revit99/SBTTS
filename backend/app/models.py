@@ -31,6 +31,9 @@ class Task(Base):
     end_session: Mapped[str | None] = mapped_column(String(9))
     task_type: Mapped[str | None] = mapped_column(String(20))
     sheet_count: Mapped[int | None]
+    revised_workdays: Mapped[list[str] | None] = mapped_column(JSON)
+    planned_workdays: Mapped[list[str] | None] = mapped_column(JSON)
+    actual_workdays: Mapped[list[str] | None] = mapped_column(JSON)
     drawing_numbers: Mapped[list[str] | None] = mapped_column(JSON)
     delay_reason: Mapped[str | None] = mapped_column(String(60))
     revised_target_date: Mapped[date | None]

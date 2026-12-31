@@ -42,12 +42,12 @@ export function Employee({ token }: { token: string }) {
     }
   }
 
-  async function saveCompletion(task: Task, date: string, session: WorkSession) {
+  async function saveCompletion(task: Task, date: string, session: WorkSession, days: string[]) {
     setBusy(true);
     setError("");
     try {
       const updated = await api<Task>("/tasks/" + task.id + "/completion", token, "PATCH", {
-        actual_completion_date: date, actual_completion_session: session,
+        actual_completion_date: date, actual_completion_session: session, actual_workdays: days,
       });
       setTasks(current => current.map(item => item.id === task.id ? updated : item));
       setSummary(await api<Summary>("/tasks/my-summary", token));

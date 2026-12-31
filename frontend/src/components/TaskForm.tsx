@@ -1,4 +1,5 @@
 import { Button, FormControl, FormLabel, Input, Select, SimpleGrid, Stack, Textarea, chakra } from "@chakra-ui/react";
+import { Workdays } from "./Workdays";
 import { useState, type FormEvent } from "react";
 import type { Task, TaskInput, User, WorkSession } from "../types";
 import { DelayFields, delayFields } from "./DelayFields";
@@ -14,6 +15,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
   task: Task | null; employees: User[]; busy: boolean; onSave: (input: TaskInput) => void;
 }) {
   const [type, setType] = useState(task?.task_type ?? "");
+  const [startDate, setStartDate] = useState(task?.start_date ?? "");
   const [endDate, setEndDate] = useState(task?.end_date ?? "");
   const [completion, setCompletion] = useState(task?.actual_completion_date ?? "");
   const needsSheets = type === "Sheet creation" || type === "Sheet revision";
@@ -27,6 +29,8 @@ export function TaskForm({ task, employees, busy, onSave }: {
       project: value("project"), building: value("building") || null,
       discipline: value("discipline"), sub_discipline: value("sub_discipline"),
       level: value("level"), description: value("description"), start_date: value("start_date"),
+      planned_workdays: data.getAll("planned_workdays").map(String),
+      ...(task?.actual_completion_date ? { actual_workdays: data.getAll("actual_workdays").map(String) } : {}),
       end_date: value("end_date"), employee_id: task?.actual_completion_date ? task.employee_id : Number(value("employee_id")),
       start_session: value("start_session") || null, end_session: value("end_session") || null,
       task_type: type || null, sheet_count: needsSheets ? Number(value("sheet_count")) : null,
@@ -65,7 +69,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
       {(["start", "end"] as const).map(part => <Stack key={part}>
         <FormControl isRequired>
           <FormLabel>{part === "start" ? "Start date" : "End date"}</FormLabel>
-          {part === "start" ? <Input name="start_date" type="date" defaultValue={task?.start_date} /> :
+          {part === "start" ? <Input name="start_date" type="date" value={startDate} onChange={event => setStartDate(event.target.value)} /> :
             <Input name="end_date" type="date" value={endDate} onChange={event => setEndDate(event.target.value)} />}
         </FormControl>
         <FormControl isRequired={!task}>
@@ -76,6 +80,8 @@ export function TaskForm({ task, employees, busy, onSave }: {
         </FormControl>
       </Stack>)}
     </SimpleGrid>
+    <Workdays start={startDate} end={endDate} name="planned_workdays" saved={task?.planned_workdays} />
+    {task?.actual_completion_date && <Workdays start={startDate} end={completion} name="actual_workdays" saved={task.actual_workdays} />}
     <FormControl><FormLabel>Task description</FormLabel><Textarea name="description" defaultValue={task?.description} maxLength={4000} /></FormControl>
     {task?.actual_completion_date && <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
       <FormControl isRequired>
@@ -89,7 +95,7 @@ export function TaskForm({ task, employees, busy, onSave }: {
         </Select>
       </FormControl>
     </SimpleGrid>}
-    {showDelay && <DelayFields task={task} />}
+    {showDelay && <DelayFields task={task} start={startDate} />}
     <Button type="submit" colorScheme="blue" isLoading={busy}>{task ? "Save task" : "Create task"}</Button>
   </Stack></chakra.form>;
 }

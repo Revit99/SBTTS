@@ -1,4 +1,5 @@
-import { Badge, Button, HStack, Input, Select, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
+import { Badge, Button, Input, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, chakra } from "@chakra-ui/react";
+import { CompletionForm } from "./Workdays";
 import type { Task, User, WorkSession } from "../types";
 import { isTaskDelayed } from "../services/taskSchedule";
 import { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ export function TaskList({ tasks, employees, busy, onDrawings, onEdit, onEditDel
   onEdit?: (task: Task) => void;
   onEditDelay?: (task: Task) => void;
   onDrawings?: (task: Task, numbers: string[]) => Promise<void>;
-  onComplete?: (task: Task, date: string, session: WorkSession) => Promise<void>;
+  onComplete?: (task: Task, date: string, session: WorkSession, days: string[]) => Promise<void>;
 }) {
   const [sort, setSort] = useState<TaskSort | null>(null);
   const rows = useMemo(() => sortedTasks(tasks, sort, employees), [tasks, sort, employees]);
@@ -39,6 +40,7 @@ export function TaskList({ tasks, employees, busy, onDrawings, onEdit, onEditDel
         {header("start", detail ? "Initial Start Date" : "Start")}
         {header("due", detail ? "Initial Target Date" : "Due")}
         {showDelay && header("revised", "Revised Target Date")}
+        {detail && header("revisedDays", "Revised days")}
         {detail && header("assignedDays", "No. of Days Assigned")}
         {header("completion", "Actual completion")}
         {detail && header("actualDays", "No. of Actual Days")}
@@ -68,23 +70,9 @@ export function TaskList({ tasks, employees, busy, onDrawings, onEdit, onEditDel
         <Td>{task.start_date}{task.start_session && <Text color="gray.600">{task.start_session}</Text>}</Td>
         <Td>{task.end_date}{task.end_session && <Text color="gray.600">{task.end_session}</Text>}</Td>
         {showDelay && <Td>{task.revised_target_date ?? "N/A"}</Td>}
+        {detail && <Td isNumeric>{task.revised_days ?? "N/A"}</Td>}
         {detail && <Td isNumeric>{task.assigned_days}</Td>}
-        <Td>{onComplete && !task.actual_completion_date ? <chakra.form onSubmit={event => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const session = data.get("session");
-          if (session === "Forenoon" || session === "Afternoon") {
-            void onComplete(task, String(data.get("date")), session);
-          }
-        }}><HStack>
-          <Input size="sm" w="145px" name="date" aria-label={"Actual completion date for task " + task.id} type="date"
-            min={task.start_date} required />
-          <Select size="sm" w="155px" name="session" aria-label={"Actual completion session for task " + task.id}
-            placeholder="Select session" required>
-            <option>Forenoon</option><option>Afternoon</option>
-          </Select>
-          <Button size="sm" type="submit" isDisabled={busy}>Save</Button>
-        </HStack></chakra.form> : task.actual_completion_date ? <>
+        <Td>{onComplete && !task.actual_completion_date ? <CompletionForm task={task} busy={busy} save={onComplete} /> : task.actual_completion_date ? <>
           {task.actual_completion_date}
           {task.actual_completion_session && <Text color="gray.600">{task.actual_completion_session}</Text>}
         </> : <Badge>Pending</Badge>}</Td>

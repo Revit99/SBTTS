@@ -13,6 +13,9 @@ export interface Session {
 export type WorkSession = "Forenoon" | "Afternoon";
 
 export interface TaskInput {
+  revised_workdays?: string[] | null;
+  planned_workdays?: string[] | null;
+  actual_workdays?: string[] | null;
   project: string;
   building: string | null;
   discipline: string;
@@ -38,6 +41,7 @@ export interface Task extends TaskInput {
   id: number;
   delay_reason: string | null;
   revised_target_date: string | null;
+  revised_days: number | null;
   assigned_days: number;
   actual_days: number | null;
   delay_remark: string | null;

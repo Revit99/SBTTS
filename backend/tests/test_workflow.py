@@ -39,7 +39,7 @@ def test_tasks_roles_and_rating(client):
         tasks.append(response.json()["id"])
     assert client.put(f"/api/tasks/{tasks[0]}", headers=admin, json={**task_fields, "level": "02"}).json()["level"] == "02"
     assert client.get("/api/tasks", headers=other).json() == []
-    completion = {"actual_completion_date": "2026-12-06", "actual_completion_session": "Forenoon"}
+    completion = {"actual_workdays": ["2026-12-03", "2026-12-04"], "actual_completion_date": "2026-12-06", "actual_completion_session": "Forenoon"}
     late_url = f"/api/tasks/{tasks[1]}/completion"
     assert client.patch(late_url, headers=other, json=completion).status_code == 404
     assert client.patch(late_url, headers=admin, json=completion).status_code == 403
@@ -149,7 +149,7 @@ def test_modelling_days(client):
     task = client.post("/api/tasks", headers=admin, json=fields).json()
     assert task["assigned_days"] == 1.5 and task["actual_days"] is None
     assert client.patch(f"/api/tasks/{task['id']}/completion", headers=worker, json={
-        "actual_completion_date": "2026-12-07", "actual_completion_session": "Forenoon",
+        "actual_workdays": ["2026-12-04", "2026-12-07"], "actual_completion_date": "2026-12-07", "actual_completion_session": "Forenoon",
     }).status_code == 200
     assert client.post("/api/tasks", headers=admin, json=fields).status_code == 201
     assert client.post("/api/tasks", headers=admin, json={**fields, "task_type": "Sheet creation", "sheet_count": 6}).status_code == 201
@@ -198,6 +198,25 @@ def test_employee_drawing_limits(client):
         assert client.patch(path, headers=employee, json=duplicate).status_code == 422
     assert client.put(f"/api/tasks/{task['id']}", headers=admin, json={**task_with_details, "task_type": "Sheet revision", "sheet_count": 5}).status_code == 200
     assert client.patch(f"/api/tasks/{task['id']}/completion", headers=employee, json={
-        "actual_completion_date": "2026-12-07", "actual_completion_session": "Afternoon",
+        "actual_workdays": ["2026-12-07"], "actual_completion_date": "2026-12-07", "actual_completion_session": "Afternoon",
     }).status_code == 200
     assert client.patch(path, headers=employee, json=numbers).status_code == 409
+
+def test_selected_workdays(client):
+    admin = login(client, "admin@example.com")
+    uid = add_employee(client, admin, "Engineer", "engineer@example.com")
+    worker = login(client, "engineer@example.com")
+    days = ["2027-01-02", "2027-01-04", "2027-01-05", "2027-01-06"]
+    fields = dict(project="Test", discipline="A", sub_discipline="B", level="01", employee_id=uid,
+                  start_date="2027-01-02", end_date="2027-01-06", planned_workdays=days,
+                  start_session="Forenoon", end_session="Afternoon", task_type="Modelling")
+    task = client.post("/api/tasks", headers=admin, json=fields).json()
+    assert task["assigned_days"] == 4
+    url = f"/api/tasks/{task['id']}/completion"
+    payload = dict(actual_completion_date="2027-01-06", actual_completion_session="Forenoon")
+    for invalid in ([], ["2027-01-03"], ["2027-01-07"], days + days):
+        assert client.patch(url, headers=worker, json={**payload, "actual_workdays": invalid}).status_code == 422
+    worked = [days[0], days[2], days[3]]
+    saved = client.patch(url, headers=worker, json={**payload, "actual_workdays": worked}).json()
+    assert saved["actual_days"] == 2.5
+    assert client.get("/api/tasks/my-summary", headers=worker).json()["modelling_taken"] == 2.5

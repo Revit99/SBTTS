@@ -54,7 +54,17 @@ class SessionView(BaseModel):
     user: UserView
 
 
+def validate_days(days, start, end):
+    if not days or len(set(days)) != len(days):
+        raise ValueError("Select at least one working day without duplicates")
+    if any(day < start or day > end for day in days):
+        raise ValueError("Select working days within the task dates")
+    if any(day.weekday() == 6 for day in days):
+        raise ValueError("Sundays cannot be selected")
+
+
 class TaskInput(Input):
+    planned_workdays: list[date] | None = None
     project: Label
     building: Label | None = None
     discipline: Label
@@ -69,11 +79,14 @@ class TaskInput(Input):
     sheet_count: int | None = Field(default=None, ge=1, le=2147483647)
     delay_reason: DelayReason | None = None
     revised_target_date: date | None = None
+    revised_workdays: list[date] | None = None
     delay_remark: Description | None = None
     employee_id: int
 
     @model_validator(mode="after")
     def ordered_dates(self):
+        if self.planned_workdays is not None:
+            validate_days(self.planned_workdays, self.start_date, self.end_date)
         if self.end_date < self.start_date:
             raise ValueError("End date must be on or after start date")
         if self.end_date == self.start_date and self.start_session == "Afternoon" and self.end_session == "Forenoon":
@@ -84,6 +97,7 @@ class TaskInput(Input):
 
 
 class Completion(Input):
+    actual_workdays: list[date]
     actual_completion_date: date
     actual_completion_session: Session
 
@@ -91,10 +105,12 @@ class Completion(Input):
 class TaskDelay(Input):
     delay_reason: DelayReason | None
     revised_target_date: date | None = None
+    revised_workdays: list[date] | None = None
     delay_remark: Description | None
 
 
 class TaskUpdate(TaskInput):
+    actual_workdays: list[date] | None = None
     actual_completion_date: date | None = None
     actual_completion_session: Session | None = None
 
@@ -117,6 +133,8 @@ class Drawings(Input):
 
 
 class TaskView(TaskInput):
+    actual_workdays: list[date] | None
+    revised_days: float | None
     drawing_numbers: list[str] | None
     model_config = ConfigDict(from_attributes=True)
     id: int

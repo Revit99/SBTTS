@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -5,10 +7,26 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..metrics import summarize, task_view
 from ..models import Task, User
-from ..schemas import Completion, Drawings, Summary, TaskDelay, TaskInput, TaskUpdate, TaskView
+from ..schemas import validate_days, Completion, Drawings, Summary, TaskDelay, TaskInput, TaskUpdate, TaskView
 from ..security import admin_only, current_user
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+def checked_days(days, start, end):
+    try:
+        validate_days(days, start, end)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return sorted(day.isoformat() for day in days)
+
+
+def revision_days(start, target, days):
+    if days is None:
+        return None
+    if target is None:
+        raise HTTPException(422, "Select a revised target date first")
+    return checked_days(days, start, target)
 
 
 def validate_revision(reason, target, due):
@@ -43,7 +61,10 @@ def require_employee(db, employee_id):
 def create_task(data: TaskInput, db: Session = Depends(get_db)):
     require_employee(db, data.employee_id)
     validate_revision(data.delay_reason, data.revised_target_date, data.end_date)
-    task = Task(**data.model_dump())
+    fields = data.model_dump()
+    fields["planned_workdays"] = data.model_dump(mode="json")["planned_workdays"]
+    fields["revised_workdays"] = revision_days(data.start_date, data.revised_target_date, data.revised_workdays)
+    task = Task(**fields)
     db.add(task)
     db.commit()
     db.refresh(task)
@@ -65,6 +86,17 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     if completion is not None and data.start_date > completion:
         raise HTTPException(422, "Start date cannot be after the recorded completion date")
     changes = data.model_dump(exclude={"actual_completion_date", "actual_completion_session"}, exclude_unset=True)
+    if "planned_workdays" in changes:
+        changes["planned_workdays"] = data.model_dump(mode="json")["planned_workdays"]
+    elif task.planned_workdays and (data.start_date != task.start_date or data.end_date != task.end_date):
+        raise HTTPException(422, "Review planned workdays after changing dates")
+    if data.actual_workdays is not None:
+        if not completion:
+            raise HTTPException(422, "Only the employee can initially confirm worked days")
+        changes["actual_workdays"] = checked_days(data.actual_workdays, data.start_date, completion)
+    elif task.actual_workdays:
+        checked_days([date.fromisoformat(day) for day in task.actual_workdays], data.start_date, completion)
+        changes.pop("actual_workdays", None)
     if "task_type" in changes:
         changes["sheet_count"] = data.sheet_count
     if "drawing_numbers" not in changes and task.drawing_numbers:
@@ -77,6 +109,9 @@ def edit_task(task_id: int, data: TaskUpdate, db: Session = Depends(get_db)):
     if not reason or reason == "Less productivity by the resource":
         changes.setdefault("revised_target_date", None)
     validate_revision(reason, changes.get("revised_target_date", task.revised_target_date), data.end_date)
+    target = changes.get("revised_target_date", task.revised_target_date)
+    if "revised_workdays" in changes or target != task.revised_target_date:
+        changes["revised_workdays"] = revision_days(data.start_date, target, data.revised_workdays)
     for field, value in changes.items():
         setattr(task, field, value)
     task.actual_completion_date = completion
@@ -98,6 +133,7 @@ def update_delay(task_id: int, data: TaskDelay, db: Session = Depends(get_db)):
     if task is None:
         raise HTTPException(404, "Task not found")
     validate_revision(data.delay_reason, data.revised_target_date, task.end_date)
+    task.revised_workdays = revision_days(task.start_date, data.revised_target_date, data.revised_workdays)
     task.revised_target_date = data.revised_target_date
     task.delay_reason = data.delay_reason
     task.delay_remark = data.delay_remark
@@ -134,6 +170,7 @@ def save_completion(task_id: int, data: Completion, user: User = Depends(current
         raise HTTPException(409, "Task already completed. Ask an admin to correct the completion date.")
     if data.actual_completion_date < task.start_date:
         raise HTTPException(422, "Completion date cannot be before the start date")
+    task.actual_workdays = checked_days(data.actual_workdays, task.start_date, data.actual_completion_date)
     task.actual_completion_date = data.actual_completion_date
     task.actual_completion_session = data.actual_completion_session
     db.commit()

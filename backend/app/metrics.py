@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import date
 
 from .schemas import Summary, TaskView
 
@@ -16,27 +17,45 @@ def efficiency(task):
 
 
 def task_view(task, *, admin=False):
-    fields = {name: getattr(task, name) for name in TaskView.model_fields if name not in ("efficiency", "assigned_days", "actual_days")}
+    fields = {name: getattr(task, name) for name in TaskView.model_fields if name not in ("efficiency", "assigned_days", "actual_days", "revised_days")}
     if not admin:
         fields["delay_remark"] = None
     score = efficiency(task)
     return TaskView(
         **fields, efficiency=round(score, 2) if score is not None else None,
         assigned_days=working_days(task, task.end_date, task.end_session),
-        actual_days=working_days(task, task.actual_completion_date, task.actual_completion_session)
+        revised_days=working_days(task, task.revised_target_date, None, revised=True) if task.revised_target_date else None,
+        actual_days=working_days(task, task.actual_completion_date, task.actual_completion_session, actual=True)
         if task.actual_completion_date else None,
     )
 
 
-def working_days(task, end, session):
-    # Count both endpoints, then remove unused weekday half-days.
-    weeks, extra = divmod((end - task.start_date).days + 1, 7)
-    days = weeks * 5 + sum((task.start_date.weekday() + i) % 7 < 5 for i in range(extra))
+def working_days(task, end, session, *, actual=False, revised=False):
+    selected = task.actual_workdays if actual else task.planned_workdays
+    if revised and task.revised_workdays is not None:
+        selected = task.revised_workdays
+    # Fall back to the original weekday calculation for historical records.
+    if selected is not None:
+        dates = {date.fromisoformat(item) for item in selected}
+        days = sum(task.start_date <= day <= end for day in dates)
+        if revised and task.revised_workdays is None and end > task.end_date:
+            days += weekday_count(task.end_date, end) - int(task.end_date.weekday() < 5)
+        if task.start_date in dates and task.start_session == "Afternoon":
+            days -= 0.5
+        if end in dates and session == "Forenoon":
+            days -= 0.5
+        return max(0, days)
+    days = weekday_count(task.start_date, end)
     if task.start_date.weekday() < 5 and task.start_session == "Afternoon":
         days -= 0.5
     if end.weekday() < 5 and session == "Forenoon":
         days -= 0.5
     return max(0, days)
+
+
+def weekday_count(start, end):
+    weeks, extra = divmod((end - start).days + 1, 7)
+    return weeks * 5 + sum((start.weekday() + i) % 7 < 5 for i in range(extra))
 
 
 def summarize(employee, tasks):
@@ -52,7 +71,7 @@ def summarize(employee, tasks):
     return Summary(
         modelling_assigned=sum(working_days(t, t.end_date, t.end_session) for t in modelling),
         modelling_taken=sum(
-            working_days(t, t.actual_completion_date, t.actual_completion_session)
+            working_days(t, t.actual_completion_date, t.actual_completion_session, actual=True)
             for t in modelling if t.actual_completion_date is not None
         ),
         employee=employee, assigned=len(tasks), completed=len(completed), on_time=on_time,

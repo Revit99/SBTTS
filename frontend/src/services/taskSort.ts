@@ -1,6 +1,6 @@
 import type { Task, User } from "../types";
 
-export type TaskColumn = "id" | "delay" | "project" | "discipline" | "employee" | "start" | "due" | "completion" | "revised" | "assignedDays" | "actualDays" | "efficiency";
+export type TaskColumn = "id" | "delay" | "project" | "discipline" | "employee" | "start" | "due" | "completion" | "revised" | "revisedDays" | "assignedDays" | "actualDays" | "efficiency";
 export type TaskSort = { column: TaskColumn; descending: boolean };
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -12,6 +12,7 @@ export function sortedTasks(tasks: Task[], sort: TaskSort | null, employees?: Us
   function value(task: Task) {
     switch (column) {
       case "revised": return task.revised_target_date;
+      case "revisedDays": return task.revised_days;
       case "assignedDays": return task.assigned_days;
       case "actualDays": return task.actual_days;
       case "id": return task.id;
