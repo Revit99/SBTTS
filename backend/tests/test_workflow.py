@@ -214,9 +214,21 @@ def test_selected_workdays(client):
     assert task["assigned_days"] == 4
     url = f"/api/tasks/{task['id']}/completion"
     payload = dict(actual_completion_date="2027-01-06", actual_completion_session="Forenoon")
-    for invalid in ([], ["2027-01-03"], ["2027-01-07"], days + days):
+    for invalid in ([], ["2027-01-01"], ["2027-01-07"], days + days):
         assert client.patch(url, headers=worker, json={**payload, "actual_workdays": invalid}).status_code == 422
     worked = [days[0], days[2], days[3]]
     saved = client.patch(url, headers=worker, json={**payload, "actual_workdays": worked}).json()
     assert saved["actual_days"] == 2.5
     assert client.get("/api/tasks/my-summary", headers=worker).json()["modelling_taken"] == 2.5
+
+    sunday = "2027-01-03"
+    extra = client.post("/api/tasks", headers=admin, json={
+        **fields, "planned_workdays": [sunday], "end_date": sunday,
+    }).json()
+    assert extra["assigned_days"] == 1
+    result = client.patch(f"/api/tasks/{extra['id']}/completion", headers=worker, json={
+        "actual_workdays": [sunday], "actual_completion_date": sunday, "actual_completion_session": "Forenoon",
+    })
+    assert result.status_code == 200
+    assert result.json()["actual_days"] == 0.5
+    assert client.get("/api/tasks/my-summary", headers=worker).json()["modelling_taken"] == 3

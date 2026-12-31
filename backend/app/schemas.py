@@ -59,8 +59,6 @@ def validate_days(days, start, end):
         raise ValueError("Select at least one working day without duplicates")
     if any(day < start or day > end for day in days):
         raise ValueError("Select working days within the task dates")
-    if any(day.weekday() == 6 for day in days):
-        raise ValueError("Sundays cannot be selected")
 
 
 class TaskInput(Input):

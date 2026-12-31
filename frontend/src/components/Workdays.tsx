@@ -11,7 +11,7 @@ function calendar(start: string, end: string) {
   const cursor = new Date(start);
   const last = new Date(end);
   while (cursor <= last) {
-    days.push({ iso: cursor.toISOString().slice(0, 10), weekday: cursor.getUTCDay(), label: label.format(cursor) });
+    days.push({ iso: cursor.toISOString().slice(0, 10), label: label.format(cursor) });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return days;
@@ -27,12 +27,12 @@ export function Workdays({ start, end, name, saved, employee = false, onChange }
   if (!days.length) return null;
   return <Box whiteSpace="normal">
     <Text fontWeight="semibold">{employee ? "Days I worked" : name === "planned_workdays" ? "Planned working days" : name === "revised_workdays" ? "Revised working days" : "Actual working days"}</Text>
-    <Text fontSize="sm" mb={2} color="gray.600">Tick working Saturdays. Leave holidays and days off unchecked.</Text>
+    <Text fontSize="sm" mb={2} color="gray.600">Select all days worked, including working weekends. Leave days off unchecked.</Text>
     <Stack maxH="220px" overflowY="auto" spacing={1} p={1}>
       {days.map(day => {
-        const initial = saved ? selected.has(day.iso) : day.weekday !== 6;
-        return <Checkbox key={day.iso} name={name} value={day.iso} isDisabled={day.weekday === 0}
-          isChecked={day.weekday !== 0 && (overrides[day.iso] ?? initial)}
+        const initial = selected.has(day.iso);
+        return <Checkbox key={day.iso} name={name} value={day.iso}
+          isChecked={overrides[day.iso] ?? initial}
           onChange={event => {
             if (!employee) setOverrides({ ...overrides, [day.iso]: event.target.checked });
             onChange?.(day.iso, event.target.checked);
