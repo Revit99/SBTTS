@@ -19,7 +19,7 @@ function calendar(start: string, end: string) {
 
 export function Workdays({ start, end, name, saved, employee = false, onChange }: {
   start: string; end: string; name: string; saved?: string[] | null;
-  employee?: boolean; onChange?: () => void;
+  employee?: boolean; onChange?: (day: string, checked: boolean) => void;
 }) {
   const days = useMemo(() => calendar(start, end), [start, end]);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -30,12 +30,12 @@ export function Workdays({ start, end, name, saved, employee = false, onChange }
     <Text fontSize="sm" mb={2} color="gray.600">Tick working Saturdays. Leave holidays and days off unchecked.</Text>
     <Stack maxH="220px" overflowY="auto" spacing={1} p={1}>
       {days.map(day => {
-        const initial = employee ? false : saved ? selected.has(day.iso) : day.weekday !== 6;
+        const initial = saved ? selected.has(day.iso) : day.weekday !== 6;
         return <Checkbox key={day.iso} name={name} value={day.iso} isDisabled={day.weekday === 0}
           isChecked={day.weekday !== 0 && (overrides[day.iso] ?? initial)}
           onChange={event => {
-            setOverrides({ ...overrides, [day.iso]: event.target.checked });
-            onChange?.();
+            if (!employee) setOverrides({ ...overrides, [day.iso]: event.target.checked });
+            onChange?.(day.iso, event.target.checked);
           }}>{day.label}</Checkbox>;
       })}
     </Stack>
@@ -48,13 +48,12 @@ export function CompletionForm({ task, busy, save }: {
   const [date, setDate] = useState("");
   const [session, setSession] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const [hasDays, setHasDays] = useState(false);
-  return <chakra.form w="310px" onChange={event => {
-    const form = event.currentTarget;
-    setHasDays(Boolean(form.querySelector('input[name="actual_workdays"]:checked')));
-  }} onSubmit={event => {
+  const [worked, setWorked] = useState<string[]>([]);
+  const end = date || task.end_date;
+  const days = worked.filter(day => day >= task.start_date && day <= end);
+  const hasDays = days.length > 0;
+  return <chakra.form w="310px" onSubmit={event => {
     event.preventDefault();
-    const days = new FormData(event.currentTarget).getAll("actual_workdays").map(String);
     if (days.length && confirmed && (session === "Forenoon" || session === "Afternoon")) {
       void save(task, date, session, days);
     }
@@ -64,7 +63,6 @@ export function CompletionForm({ task, busy, save }: {
         <Input size="sm" type="date" min={task.start_date} value={date} onChange={event => {
           setDate(event.target.value);
           setConfirmed(false);
-          setHasDays(false);
         }} />
       </FormControl>
       <FormControl isRequired><FormLabel fontSize="sm">Session</FormLabel>
@@ -74,9 +72,14 @@ export function CompletionForm({ task, busy, save }: {
         }}><option>Forenoon</option><option>Afternoon</option></Select>
       </FormControl>
     </SimpleGrid>
-    {date && date >= task.start_date && <>
-      <Workdays key={date} start={task.start_date} end={date} name="actual_workdays" employee onChange={() => setConfirmed(false)} />
-      <Checkbox isChecked={confirmed} isDisabled={!hasDays} onChange={event => setConfirmed(event.target.checked)}>
+    {end >= task.start_date && <>
+      <Workdays start={task.start_date} end={end} name="actual_workdays" employee saved={days}
+        onChange={(iso, checked) => {
+          setWorked(current => checked ? [...current, iso] : current.filter(day => day !== iso));
+          setConfirmed(false);
+        }} />
+      <Text fontSize="sm" color="gray.600">{days.length} selected - {date ? "Through completion date" : "Through planned end date"}</Text>
+      <Checkbox isChecked={confirmed} isDisabled={!hasDays || !date || !session} onChange={event => setConfirmed(event.target.checked)}>
         I confirm the days worked
       </Checkbox>
     </>}
