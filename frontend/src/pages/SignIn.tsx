@@ -37,7 +37,7 @@ export function SignIn({ onSignIn }: { onSignIn: (session: Session) => void }) {
       </FormControl>
       <FormControl isRequired><FormLabel>Email</FormLabel><Input name="email" type="email" autoComplete="username" /></FormControl>
       <FormControl isRequired><FormLabel>Password</FormLabel><Input name="password" type="password" autoComplete="current-password" /></FormControl>
-      <Button type="submit" colorScheme="blue" isLoading={busy}>Sign in</Button>
+      <Button type="submit" colorScheme="orange" bg="orange.400" color="gray.900" _hover={{ bg: "orange.300" }} _active={{ bg: "orange.500" }} isLoading={busy}>Sign in</Button>
     </Stack></chakra.form>
   </Box>;
 }
